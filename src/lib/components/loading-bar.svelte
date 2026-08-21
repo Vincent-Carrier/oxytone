@@ -27,17 +27,15 @@ between short pages is quick enough that a bar would only flash. -->
 		top: 0;
 		left: 0;
 		right: 0;
-		height: 2px;
+		height: 4px;
 		z-index: 60;
-		/* The travelling segment: a band of colour over a transparent track, so
-		   the nav's border still reads as the edge of the bar. */
-		background: linear-gradient(
-			90deg,
-			transparent 0%,
-			var(--color-acc-500) 50%,
-			transparent 100%
-		);
-		background-size: 40% 100%;
+		/* A solid segment travelling over a transparent track, so the nav's border
+		   still reads as the edge of the bar. A gradient with two hard stops rather
+		   than a plain colour: `background-size` is what the slide animates, and a
+		   bare colour keyword fills the element regardless of it, leaving the bar
+		   sitting still. */
+		background: linear-gradient(90deg, var(--color-blue-600) 0%, var(--color-blue-600) 100%);
+		background-size: 55% 100%;
 		background-repeat: no-repeat;
 		/* Same two-stage pattern as .skeleton: fade in only after the wait has
 		   proven slow, then slide, with the slide starting where the fade ends so
@@ -58,10 +56,10 @@ between short pages is quick enough that a bar would only flash. -->
 
 	@keyframes loading-bar-slide {
 		from {
-			background-position: -40% 0;
+			background-position: -55% 0;
 		}
 		to {
-			background-position: 140% 0;
+			background-position: 155% 0;
 		}
 	}
 
@@ -69,7 +67,7 @@ between short pages is quick enough that a bar would only flash. -->
 	   still has to be visible, so the gradient gives way to a flat fill. */
 	@media (prefers-reduced-motion: reduce) {
 		.loading-bar {
-			background: var(--color-acc-500);
+			background: var(--color-blue-600);
 			animation: loading-bar-fade-in 150ms ease-out 300ms both;
 		}
 	}
