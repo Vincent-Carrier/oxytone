@@ -11,9 +11,9 @@ Indeterminate rather than a percentage: the wait is a `load` returning a
 promise, which reports no progress, and a bar that invents one would be lying
 about a number the reader is watching.
 
-Rendered whenever a navigation is in flight and held invisible for the first
-150ms in CSS (see .loading-bar), matching the definition skeleton: stepping
-between short pages is quick enough that a bar would only flash. -->
+Rendered whenever a navigation is in flight, with no delay before it shows: at
+2px it is quiet enough that a brief appearance on a short page reads as
+acknowledgement rather than a flash. -->
 {#if navigating.to}
 	<div class="loading-bar" role="progressbar" aria-busy="true" aria-label="Loading page"></div>
 {/if}
@@ -27,7 +27,7 @@ between short pages is quick enough that a bar would only flash. -->
 		top: 0;
 		left: 0;
 		right: 0;
-		height: 4px;
+		height: 2px;
 		z-index: 60;
 		/* A solid segment travelling over a transparent track, so the nav's border
 		   still reads as the edge of the bar. A gradient with two hard stops rather
@@ -35,40 +35,26 @@ between short pages is quick enough that a bar would only flash. -->
 		   bare colour keyword fills the element regardless of it, leaving the bar
 		   sitting still. */
 		background: linear-gradient(90deg, var(--color-blue-600) 0%, var(--color-blue-600) 100%);
-		background-size: 55% 100%;
+		background-size: 25% 100%;
 		background-repeat: no-repeat;
-		/* Same two-stage pattern as .skeleton: fade in only after the wait has
-		   proven slow, then slide, with the slide starting where the fade ends so
-		   the two never fight over one property. Keep the delays in step. */
-		animation:
-			loading-bar-fade-in 150ms ease-out 150ms both,
-			loading-bar-slide 1.2s ease-in-out 300ms infinite;
-	}
-
-	@keyframes loading-bar-fade-in {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
+		animation: loading-bar-slide 1.2s ease-in-out infinite;
 	}
 
 	@keyframes loading-bar-slide {
 		from {
-			background-position: -55% 0;
+			background-position: -25% 0;
 		}
 		to {
-			background-position: 155% 0;
+			background-position: 125% 0;
 		}
 	}
 
-	/* Honour a reduced-motion preference: a still bar, no travelling segment. It
-	   still has to be visible, so the gradient gives way to a flat fill. */
+	/* Honour a reduced-motion preference: a still bar rather than a travelling
+	   segment. It still has to be visible, so it spans the full width. */
 	@media (prefers-reduced-motion: reduce) {
 		.loading-bar {
 			background: var(--color-blue-600);
-			animation: loading-bar-fade-in 150ms ease-out 300ms both;
+			animation: none;
 		}
 	}
 
