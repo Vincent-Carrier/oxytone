@@ -31,7 +31,7 @@ fastest way to check server output — much cheaper than driving a browser:
 - `/read/{author}/{work}/{page}` — what the frontend consumes: `#tb-content`
   with `<span class="w">` word elements. Served from the `normalized` write-through cache, so a
   second request does not re-normalize. There is no per-request bypass: the cache
-  is keyed to the normalization *and* the stylesheet output, so editing either
+  is keyed to the normalization _and_ the stylesheet output, so editing either
   serves stale HTML until you clear it with `just normalized` (its `CREATE DB`
   replaces the existing one) and restart BaseX, which caches the store in memory.
   `read.xqm` also skips the cache when `db:option('debug')` is true, but that is
