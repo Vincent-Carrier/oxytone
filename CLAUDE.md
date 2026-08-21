@@ -30,7 +30,12 @@ fastest way to check server output — much cheaper than driving a browser:
 
 - `/read/{author}/{work}/{page}` — what the frontend consumes: `#tb-content`
   with `<span class="w">` word elements. Served from the `normalized` write-through cache, so a
-  second request does not re-normalize. Set the `debug` option to bypass it.
+  second request does not re-normalize. There is no per-request bypass: the cache
+  is keyed to the normalization *and* the stylesheet output, so editing either
+  serves stale HTML until you clear it with `just normalized` (its `CREATE DB`
+  replaces the existing one) and restart BaseX, which caches the store in memory.
+  `read.xqm` also skips the cache when `db:option('debug')` is true, but that is
+  the server's global DEBUG setting in `.basex` — `?debug=…` does nothing.
 - **`/plain/{author}/{work}/{page}`** — the same normalized tree rendered as
   bare `<span>`s without the `w` class or the reading UI, carrying every morphology attribute
   (`lemma`, `pos`, `case`, `relation`, …), with `#section-ref[1.1.1]` markers and
