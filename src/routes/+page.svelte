@@ -45,7 +45,7 @@
 		<h2 class="font-sans-sc font-bold lowercase">About</h2>
 		<p>
 			Oxytone is a web application that aims to provide a comprehensive reading environment
-			for reading Ancient Greek literature. It offers a wide range of features and tools to
+			for Ancient Greek literature. It offers a wide range of features and tools to
 			help users improve their language skills and gain a deeper understanding of Ancient
 			Greek. Source code and more details can be found over on <a
 				href="https://github.com/Vincent-Carrier/oxytone"
