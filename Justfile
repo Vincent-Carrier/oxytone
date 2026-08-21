@@ -186,7 +186,7 @@ wiktionary:
 [group('install')]
 [doc('Download and unzip corpus.zip')]
 corpus:
-  wget https://github.com/Vincent-Carrier/oxytone/releases/download/1.1/corpus.zip
+  wget https://github.com/Vincent-Carrier/oxytone/releases/download/1.2/corpus.zip
   unzip corpus.zip
 
 # Kept out of `corpus` and out of corpus.zip: 770 files, 118 MB, against a 5 MB
@@ -220,7 +220,10 @@ saxon:
 [group('install')]
 [doc('Zip the corpus and publish it as a GitHub release')]
 release tag:
-  zip -r corpus.zip glaux/ tei/tlg0012/ lsj/
+  # -x 'tei/*eng*': `just translations` drops Perseus English translations next
+  # to Homer's Greek TEI, and those are the 118 MB this archive deliberately omits.
+  # Scoped to tei/ because every lsj/ file is also named perseus-eng*.
+  zip -r corpus.zip glaux/ tei/tlg0012/ lsj/ -x 'tei/*eng*'
   gh release create {{tag}} corpus.zip --title {{tag}} --notes "Corpus archive: glaux/, tei/tlg0012/, lsj/"
   rm -f corpus.zip
 
