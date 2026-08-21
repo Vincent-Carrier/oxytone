@@ -29,31 +29,26 @@ acknowledgement rather than a flash. -->
 		right: 0;
 		height: 2px;
 		z-index: 60;
-		/* A solid segment travelling over a transparent track, so the nav's border
-		   still reads as the edge of the bar. A gradient with two hard stops rather
-		   than a plain colour: `background-size` is what the slide animates, and a
-		   bare colour keyword fills the element regardless of it, leaving the bar
-		   sitting still. */
-		background: linear-gradient(90deg, var(--color-blue-600) 0%, var(--color-blue-600) 100%);
-		background-size: 25% 100%;
-		background-repeat: no-repeat;
-		animation: loading-bar-slide 1.2s ease-in-out infinite;
+		background: var(--color-blue-600);
+		/* Full width, pulsing in opacity: the same idiom as .skeleton, and it
+		   animates opacity alone rather than a travelling background-position. */
+		animation: loading-bar-pulse 1.5s ease-in-out infinite;
 	}
 
-	@keyframes loading-bar-slide {
-		from {
-			background-position: -25% 0;
+	@keyframes loading-bar-pulse {
+		0%,
+		100% {
+			opacity: 1;
 		}
-		to {
-			background-position: 125% 0;
+		50% {
+			opacity: 0.25;
 		}
 	}
 
-	/* Honour a reduced-motion preference: a still bar rather than a travelling
-	   segment. It still has to be visible, so it spans the full width. */
+	/* Honour a reduced-motion preference: the bar still shows, it just holds
+	   still. */
 	@media (prefers-reduced-motion: reduce) {
 		.loading-bar {
-			background: var(--color-blue-600);
 			animation: none;
 		}
 	}
