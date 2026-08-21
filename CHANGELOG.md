@@ -7,6 +7,16 @@ sees.
 Dated by commit; the project has no versioned releases, so entries are grouped
 by the day the work landed.
 
+## 2026-08-20
+
+### Added
+
+- A progress bar across the top of the page while a new one loads. Herodotus
+  Book 1 is 5 MB and takes several seconds, and the load is awaited before the
+  page swaps, so a click used to leave the old text sitting there with no sign
+  the app had heard it. Held back 150 ms, so stepping between short pages does
+  not flash.
+
 ## 2026-08-19
 
 ### Added

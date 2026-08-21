@@ -11,8 +11,13 @@
 	import '@fontsource/alegreya-sc'
 	import '@fontsource/alegreya-sans-sc'
 	import { Tooltip } from 'bits-ui'
+	import LoadingBar from '$lib/components/loading-bar.svelte'
 	let { children } = $props()
 </script>
+
+<!-- In the layout so every route gets it: the read page is the slow one, but a
+translation is fetched the same way. -->
+<LoadingBar />
 
 <Tooltip.Provider>
 	{@render children()}
