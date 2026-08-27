@@ -4,16 +4,54 @@
 	import { providers, type ProviderId } from '$lib/llm/providers'
 	import settings, { save, selectProvider } from '$lib/llm/settings.svelte'
 	import SettingsIcon from '~icons/heroicons/cog-6-tooth-16-solid'
+	import { clear as clearDictionary, populate, status } from '$lib/dictionary'
 
 	const ids = Object.keys(providers) as ProviderId[]
 	let models = $derived(providers[settings.provider].models)
+
+	// The offline dictionary. Read when the menu opens rather than on mount, so
+	// an IndexedDB round-trip never sits on the read page's critical path.
+	let entries = $state<number>()
+	let busy = $state(false)
+
+	async function refresh() {
+		entries = (await status().catch(() => ({ entries: 0 }))).entries
+	}
+
+	async function download() {
+		busy = true
+		try {
+			entries = await populate()
+		} catch {
+			// Left as-is: the count stays put and the button remains available to
+			// retry. Nothing else in the app depends on this having succeeded.
+		} finally {
+			busy = false
+		}
+	}
+
+	// The escape hatch. A service worker cache lives on the reader's device and no
+	// deploy can purge it, so there has to be one button that empties everything
+	// this app has stored — stale text as well as the dictionary.
+	async function clearAll() {
+		busy = true
+		try {
+			await clearDictionary()
+			for (const key of await caches.keys()) {
+				if (key.startsWith('oxytone-')) await caches.delete(key)
+			}
+			entries = 0
+		} finally {
+			busy = false
+		}
+	}
 
 	const field =
 		'w-full rounded-sm border border-gray-300 bg-white px-1 py-0.5 outline-none focus:border-blue-500'
 	const label = 'font-sans-sc block text-xs text-gray-600 lowercase'
 </script>
 
-<DropdownMenu.Root>
+<DropdownMenu.Root onOpenChange={open => open && refresh()}>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
 			<Button {...props}>
@@ -101,6 +139,32 @@
 						{/each}
 					</div>
 				{/if}
+			</div>
+
+			<!-- Offline. Separated by a rule because it is about the app rather than
+			the LLM settings above it. -->
+			<div class="mt-1 border-t-1 border-gray-200 pt-2">
+				<span class={label}>offline</span>
+				<p class="pt-0.5 text-xs text-gray-600">
+					{#if entries === undefined}
+						Checking the dictionary…
+					{:else if entries > 0}
+						{entries.toLocaleString()} Wiktionary entries stored. Definitions for these work
+						without a connection; LSJ always needs one.
+					{:else}
+						Store the Wiktionary dictionary (about 650 KB) so definitions work without a
+						connection.
+					{/if}
+				</p>
+				<div class="flex flex-wrap gap-x-1 pt-1">
+					{#if entries === 0}
+						<!-- inert rather than disabled: it is what button.svelte greys out. -->
+						<Button onclick={download} inert={busy}>
+							{busy ? 'downloading…' : 'download dictionary'}
+						</Button>
+					{/if}
+					<Button onclick={clearAll} inert={busy} danger>clear offline data</Button>
+				</div>
 			</div>
 		</DropdownMenu.Content>
 	</DropdownMenu.Portal>

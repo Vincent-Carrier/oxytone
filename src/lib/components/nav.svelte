@@ -4,6 +4,8 @@
 	import SettingsMenu from './settings-menu.svelte'
 	import Tooltip from './tooltip.svelte'
 	import g from '$lib/global-state.svelte'
+	import { net } from '$lib/online.svelte'
+	import OfflineIcon from '~icons/heroicons/signal-slash-16-solid'
 	import { treebankFor } from '$lib/treebank'
 	import { toggleSmoothBreathing } from '$lib/word'
 
@@ -38,6 +40,25 @@
 	]}>
 	<a href="/" class="text-gray-800">oxytone</a>
 	<div class="grow"></div>
+	{#if !net.online}
+		<!-- Says why definitions may be thinner than usual, before the reader clicks
+		a word and wonders. Text-free at every width: it is a status, not a control,
+		and it should not push the actual tools around. -->
+		<Tooltip>
+			{#snippet child({ props })}
+				<span {...props} class="self-center text-gray-500">
+					<OfflineIcon />
+					<span class="sr-only">offline</span>
+				</span>
+			{/snippet}
+			{#snippet tooltip()}
+				<p class="w-64">
+					You are offline. Pages you have already opened stay readable, and definitions
+					come from the stored Wiktionary dictionary. LSJ entries need a connection.
+				</p>
+			{/snippet}
+		</Tooltip>
+	{/if}
 	{#if tools}
 		<Tooltip>
 			<!-- FlashcardsButton renders buttons of its own, so the tooltip anchors to a

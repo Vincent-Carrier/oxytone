@@ -12,7 +12,33 @@
 	import '@fontsource/alegreya-sans-sc'
 	import { Tooltip } from 'bits-ui'
 	import LoadingBar from '$lib/components/loading-bar.svelte'
+	import { browser } from '$app/environment'
+	import { populate } from '$lib/dictionary'
 	let { children } = $props()
+
+	// Pull the Wiktionary dictionary down once, so the service worker can answer
+	// definition lookups with no network (see src/lib/dictionary.ts). 658 KB over
+	// the wire, and after it lands every word in the corpus resolves offline.
+	//
+	// Deferred to an idle callback, and never awaited: a page of Herodotus is
+	// 33,000 spans to render, and the dictionary must not compete with that. It
+	// re-checks a stored version marker on each load, so this is a no-op once the
+	// download has happened.
+	$effect(() => {
+		if (!browser) return
+		// Respect an explicit data-saver preference — this is a megabyte the reader
+		// did not ask for, and everything still works online without it.
+		const conn = (navigator as { connection?: { saveData?: boolean } }).connection
+		if (conn?.saveData) return
+
+		const idle = globalThis.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 2000))
+		const abort = new AbortController()
+		const handle = idle(() => populate(abort.signal).catch(() => {}))
+		return () => {
+			abort.abort()
+			globalThis.cancelIdleCallback?.(handle as number)
+		}
+	})
 </script>
 
 <!-- In the layout so every route gets it: the read page is the slow one, but a

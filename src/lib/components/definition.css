@@ -260,3 +260,10 @@ dl {
 		}
 	}
 }
+
+/* Shown when the network is gone and the offline dictionary has no entry for
+   this lemma (see offlineMissHtml in $lib/dictionary). Muted, because it is an
+   absence rather than a definition. */
+.offline-note {
+	@apply text-sm text-gray-500 italic;
+}
