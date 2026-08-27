@@ -118,6 +118,36 @@
 	& .note-popover {
 		@apply elevated fixed m-0 max-w-72 bg-white px-3 py-2;
 		@apply font-sans text-xs leading-normal text-gray-800;
+
+		/* The tail, pointing back at the marker the note belongs to — which is what
+		   ties a note to its crux once the viewport clamp has pushed the box
+		   off-centre from it.
+
+		   A rotated square rather than the usual transparent-borders triangle:
+		   `elevated` gives this box a real 1px border, and only a bordered shape
+		   can carry that same line out across the two edges that stick out. It
+		   keeps the background fill, so it covers the popover's own edge behind it
+		   and the join reads as the box coming to a point.
+
+		   The attachment sets `left`; the margin here takes off half the width to
+		   centre it there. A negative margin rather than -translate-x-1/2 because
+		   `translate` and `rotate` are separate properties and combining them here
+		   would be easy to misread — the offset stays independent of the rotation. */
+		& .note-tail {
+			@apply pointer-events-none absolute size-2.5 rotate-45;
+			@apply -ml-[0.3125rem] border-1 border-gray-400 bg-white;
+
+			/* Below the box by default, since a note sits above its marker when there
+			   is room. Only the two outward-facing edges keep their border, so no
+			   line is drawn back across the popover. Pulled up by slightly less than
+			   half its diagonal, so the square's own edge sits under the popover's. */
+			@apply -bottom-[0.34rem] border-t-0 border-l-0;
+		}
+
+		/* Flipped when there was no room above and the note sits under its marker. */
+		&.below .note-tail {
+			@apply top-[-0.34rem] bottom-auto border-t-1 border-r-0 border-b-0 border-l-1;
+		}
 	}
 
 	/* The citation marker, in the margin at width and inline below it — the same

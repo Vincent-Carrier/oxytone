@@ -56,20 +56,35 @@
 		const pop = document.createElement('div')
 		pop.popover = 'auto'
 		pop.className = 'note-popover'
+		// The text and the tail are separate children so the tail can be positioned
+		// against the popover's own box without the note's text flowing around it.
+		const body = document.createElement('div')
+		const tail = document.createElement('div')
+		tail.className = 'note-tail'
+		pop.append(body, tail)
 		article.append(pop)
 
-		const onClick = (ev: MouseEvent) => {
-			const btn = (ev.target as Element).closest<HTMLButtonElement>('button.note')
-			if (!btn || !article.contains(btn)) return
+		// The marker the open note belongs to, so it can be re-anchored while the
+		// page moves under it.
+		let anchor: HTMLElement | null = null
 
-			pop.textContent = btn.dataset.note ?? ''
-			pop.showPopover()
+		const place = () => {
+			if (!anchor) return
+			const b = anchor.getBoundingClientRect()
 
-			// Measured after showing, so the popover has its final size. Anchored on the
-			// marker's own centre and clamped to the viewport, so a note near either
-			// edge stays fully on screen without drifting away from what it annotates.
-			const b = btn.getBoundingClientRect()
+			// The note travels with its marker: once the marker has scrolled out of
+			// the text, a note still pinned to the viewport is annotating nothing.
+			//
+			// The :popover-open check is not redundant — hidePopover throws on an
+			// already-closed popover, and a scroll can arrive after a light dismiss.
+			if (b.bottom < 0 || b.top > innerHeight) {
+				if (pop.matches(':popover-open')) pop.hidePopover()
+				return
+			}
+
 			const p = pop.getBoundingClientRect()
+			// Centred on the marker, then clamped so a note near either edge stays
+			// fully on screen.
 			const centre = b.left + b.width / 2 - p.width / 2
 			const left = Math.min(Math.max(8, centre), innerWidth - p.width - 8)
 			// Above by default, below when there is not room — the note should not
@@ -77,11 +92,49 @@
 			const above = b.top > p.height + 12
 			pop.style.left = `${left}px`
 			pop.style.top = `${above ? b.top - p.height - 8 : b.bottom + 8}px`
+
+			// The tail points back at the marker, which is what ties the note to its
+			// crux once the clamp above has pushed the box off-centre. It sits on
+			// whichever edge faces the marker, at the marker's own x — clamped to stay
+			// on the rounded corners rather than hanging off an end.
+			const tip = b.left + b.width / 2 - left
+			pop.classList.toggle('below', !above)
+			tail.style.left = `${Math.min(Math.max(10, tip), p.width - 10)}px`
 		}
 
+		const onClick = (ev: MouseEvent) => {
+			const btn = (ev.target as Element).closest<HTMLButtonElement>('button.note')
+			if (!btn || !article.contains(btn)) return
+
+			body.textContent = btn.dataset.note ?? ''
+			anchor = btn
+			// Cleared before measuring: left/top from the previously opened note would
+			// otherwise constrain where this one can wrap, so it would be measured at
+			// the wrong width.
+			pop.style.left = pop.style.top = ''
+			pop.showPopover()
+			place()
+		}
+
+		// A note is anchored to a marker in the text, so it has to follow it. Passive
+		// and on the scrolling element rather than the window, since that is what
+		// moves here (the article does not scroll — see the wrapper below).
+		const onMove = () => place()
 		article.addEventListener('click', onClick)
+		article.addEventListener('scroll', onMove, { passive: true })
+		addEventListener('resize', onMove)
+		// Dropping the anchor on close stops a stray scroll from re-showing a note
+		// the reader has dismissed.
+		const onToggle = (ev: Event) => {
+			if ((ev as ToggleEvent).newState === 'closed') anchor = null
+		}
+		pop.addEventListener('toggle', onToggle)
+
 		return () => {
 			article.removeEventListener('click', onClick)
+			article.removeEventListener('scroll', onMove)
+			removeEventListener('resize', onMove)
+			pop.removeEventListener('toggle', onToggle)
 			pop.remove()
 		}
 	}
