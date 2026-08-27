@@ -380,7 +380,12 @@ export function cognatesHtml({ root, cognates }: Cognates): string {
 	//
 	// Stored as one string ('PIE *ḱwṓ “dog”'), so it is split back into columns here.
 	const head = root ? [row(...splitRoot(root), 'cog-root')] : []
-	return `<table class="cognates"><tbody>${[...head, ...cognates.map(c => row(c.lang, c.form, c.gloss))].join('')}</tbody></table>`
+	// An <hr> rather than a border on the table: this separates the cognates from
+	// the senses above them, which is what a thematic break is for, and it keeps
+	// the rule out of the table's own box so the spacing either side of it can be
+	// set independently.
+	const body = [...head, ...cognates.map(c => row(c.lang, c.form, c.gloss))].join('')
+	return `<hr class="cognates-rule"><table class="cognates"><tbody>${body}</tbody></table>`
 }
 
 // 'PIE *ḱwṓ “dog”' -> ['PIE', 'ḱwṓ', 'dog']. The label is one or two words and

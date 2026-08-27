@@ -271,8 +271,15 @@ dl {
 /* Cognates, under the Wiktionary senses. A table because that is what it is:
    one row per language, and the point is scanning down the forms to see the
    family resemblance. */
+/* Separates the cognates from the senses above them. A generous margin above
+   and a tighter one below, so the rule reads as belonging to the table it
+   introduces rather than floating between the two. */
+hr.cognates-rule {
+	@apply mt-8 mb-3 border-0 border-t-1 border-gray-200;
+}
+
 table.cognates {
-	@apply mt-3 w-full border-t-1 border-gray-200 pt-2 text-left text-xs;
+	@apply w-full text-left text-xs;
 
 	& td {
 		@apply py-0.5 align-baseline;
