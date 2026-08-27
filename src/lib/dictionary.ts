@@ -373,9 +373,12 @@ export function cognatesHtml({ root, cognates }: Cognates): string {
 		'</tr>'
 
 	// The root is the first row rather than a caption, so its language and form
-	// land in the same two columns as everything below it — the proto-form and its
-	// reflexes read as one list. Stored as one string ('PIE *ḱwṓ “dog”'), so it is
-	// split back into the columns here.
+	// land in the same two columns as everything below it and take the same
+	// styling — the proto-form and its reflexes read as one list, which is the
+	// point. The class is a hook only; giving the row its own colour or rule is
+	// what made it look like a different kind of thing.
+	//
+	// Stored as one string ('PIE *ḱwṓ “dog”'), so it is split back into columns here.
 	const head = root ? [row(...splitRoot(root), 'cog-root')] : []
 	return `<table class="cognates"><tbody>${[...head, ...cognates.map(c => row(c.lang, c.form, c.gloss))].join('')}</tbody></table>`
 }

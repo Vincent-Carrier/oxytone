@@ -274,14 +274,6 @@ dl {
 table.cognates {
 	@apply mt-3 w-full border-t-1 border-gray-200 pt-2 text-left text-xs;
 
-	/* The proto-form the cognates descend from, as the table's first row so its
-	   language and form sit in the same columns as the attested forms below. A
-	   rule under it marks it as the head of the list without setting it apart —
-	   and a lemma can have a root with no attested cognates at all. */
-	& .cog-root td {
-		@apply border-b-1 border-gray-200 pb-1 text-gray-700;
-	}
-
 	& td {
 		@apply py-0.5 align-baseline;
 	}
