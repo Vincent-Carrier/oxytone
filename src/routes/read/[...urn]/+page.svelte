@@ -190,9 +190,13 @@
 		than in a strip of its own, and stays pinned while the definition scrolls —
 		the lemma and parse are the fixed reference you read the entry against.
 
-		At lg and up this element is the static right-hand sidebar. Below lg it is a
+		At lg and up this element is the static right-hand sidebar, present whether or
+		not a word is selected: it is part of the page's layout, so mounting it with
+		the first selection would shift the text sideways mid-read. Below lg it is a
 		bottom sheet, fixed rather than absolute so the text scrolls behind it, and
-		half the viewport tall so there is always readable context above.
+		half the viewport tall so there is always readable context above — and there it
+		is only present while a word is selected, since a permanent one would eat half
+		the screen.
 
 		Its height is fixed rather than capped, so that switching lemmas only swaps
 		the contents; a content-sized sheet would resize on every selection, which
@@ -201,67 +205,84 @@
 		padding, tucking the bottom border and rounded corners out of sight so it
 		reads as attached to the edge rather than floating near it, while that
 		padding keeps the last line clear of the iOS home indicator. -->
-		<!-- Keyed on the selection alone, not on `lemma`. The onlemma handler
-		overwrites `lemma` for cross-reference clicks, and an overwritten $derived
-		keeps its value rather than following g.selected back to undefined — so
-		including it here would hold the sheet open after a deselect. -->
-		{#if g.selected}
-			<!-- The slide belongs to this {#if}: the panel appearing and disappearing
-			is what it animates. The lemma-change fade lives on the {#key} inside, so
-			the two never compete for one element's transition. -->
-			<aside
-				transition:fly={sheetParams()}
-				class={[
-					'sheet z-30 ml-auto flex flex-col overflow-hidden bg-gray-50',
-					// --sheet-pad is both the interior bottom padding and the distance the
-					// sheet hangs below the viewport, so the two can't drift apart. Sinking
-					// it by exactly its own padding tucks the bottom border and its rounded
-					// corners out of sight, leaving the sheet reading as attached to the
-					// bottom edge while the padding still keeps the last line clear of it.
-					'max-lg:[--sheet-pad:max(0.5rem,env(safe-area-inset-bottom))]',
-					// Height grows by the same amount it sinks, so the part still on screen
-					// stays a clean 50vh.
-					'max-lg:elevated max-lg:fixed max-lg:inset-x-2 max-lg:h-[calc(50vh+var(--sheet-pad))]',
-					'max-lg:bottom-[calc(var(--sheet-pad)*-1)] max-lg:pb-[var(--sheet-pad)]',
-					'max-lg:rounded-t-lg',
-					'lg:max-w-96 lg:min-w-40 lg:grow lg:basis-60 lg:border-l-1 lg:border-l-gray-300'
-				]}>
-				<div
-					class="flex shrink-0 items-baseline gap-x-2 border-b-1 border-gray-300 bg-gray-100 px-2 py-1 text-xs lg:px-4">
-					<Morphology word={g.selected} />
-					<!-- Dismissal on mobile: the sheet may well be covering the word
-					that opened it, so tapping that word again isn't reachable. -->
-					<div class="grow"></div>
-					<!-- Neutral rather than the Button default blue: this dismisses the
-					sheet, it isn't one of the actions in it. Matches the popover's close. -->
-					<Button
-						onclick={closeSheet}
-						class="shrink-0 text-gray-600 hover:bg-gray-100 active:bg-gray-200 lg:hidden"
-						aria-label="close">
-						<CloseIcon />
-					</Button>
-				</div>
-				<!-- Keyed so picking another word while the panel is already open fades
-				the entry in rather than swapping it instantly.
+		<!-- max-lg:hidden rather than an {#if}: the desktop sidebar must stay mounted
+		at all times, so the mobile sheet's presence is a matter of CSS, and its slide
+		lives on the inner {#if g.selected} below. -->
+		<aside
+			class={[
+				'sheet z-30 ml-auto flex flex-col overflow-hidden bg-gray-50',
+				// --sheet-pad is both the interior bottom padding and the distance the
+				// sheet hangs below the viewport, so the two can't drift apart. Sinking
+				// it by exactly its own padding tucks the bottom border and its rounded
+				// corners out of sight, leaving the sheet reading as attached to the
+				// bottom edge while the padding still keeps the last line clear of it.
+				'max-lg:[--sheet-pad:max(0.5rem,env(safe-area-inset-bottom))]',
+				// Height grows by the same amount it sinks, so the part still on screen
+				// stays a clean 50vh.
+				'max-lg:elevated max-lg:fixed max-lg:inset-x-2 max-lg:h-[calc(50vh+var(--sheet-pad))]',
+				'max-lg:bottom-[calc(var(--sheet-pad)*-1)] max-lg:pb-[var(--sheet-pad)]',
+				'max-lg:rounded-t-lg',
+				{ 'max-lg:hidden': !g.selected },
+				'lg:max-w-96 lg:min-w-40 lg:grow lg:basis-60 lg:border-l-1 lg:border-l-gray-300'
+			]}>
+			<!-- Keyed on the selection alone, not on `lemma`. The onlemma handler
+			overwrites `lemma` for cross-reference clicks, and an overwritten $derived
+			keeps its value rather than following g.selected back to undefined — so
+			including it here would hold the sheet open after a deselect. -->
+			{#if g.selected}
+				<!-- The slide belongs to this {#if}: the panel appearing and disappearing
+				is what it animates. The lemma-change fade lives on the {#key} inside, so
+				the two never compete for one element's transition.
 
-				The {#key} must stay outside the {#if}, with the transitioning element as
-				its direct child: nested the other way round the fade silently never
-				fires (sveltejs/svelte#11935 — a transition inside a {#key} wrapping
-				another block is skipped). |global because the enclosing {#if g.selected}
-				owns the mount, so a local intro would not run here either.
-
-				min-h-0 lets this shrink below its content inside the flex column, so a
-				long entry scrolls here instead of pushing the sheet taller. -->
-				{#key lemma}
+				A wrapper inside the aside rather than the aside itself: the aside is now
+				permanent at lg, so the thing that mounts and unmounts — and therefore the
+				thing that can slide — is its contents. It carries the flex column so the
+				header stays pinned and the definition scrolls, exactly as before. -->
+				<div class="flex h-full flex-col" transition:fly={sheetParams()}>
 					<div
-						in:fade|global={{ duration: 200 }}
-						class="min-h-0 grow overflow-y-auto p-2 lg:p-4">
-						{#if lemma}
-							<Definition {lemma} />
-						{/if}
+						class="flex shrink-0 items-baseline gap-x-2 border-b-1 border-gray-300 bg-gray-100 px-2 py-1 text-xs lg:px-4">
+						<Morphology word={g.selected} />
+						<!-- Dismissal on mobile: the sheet may well be covering the word
+						that opened it, so tapping that word again isn't reachable. -->
+						<div class="grow"></div>
+						<!-- Neutral rather than the Button default blue: this dismisses the
+						sheet, it isn't one of the actions in it. Matches the popover's close. -->
+						<Button
+							onclick={closeSheet}
+							class="shrink-0 text-gray-600 hover:bg-gray-100 active:bg-gray-200 lg:hidden"
+							aria-label="close">
+							<CloseIcon />
+						</Button>
 					</div>
-				{/key}
-			</aside>
-		{/if}
+					<!-- Keyed so picking another word while the panel is already open fades
+					the entry in rather than swapping it instantly.
+
+					The {#key} must stay outside the {#if}, with the transitioning element as
+					its direct child: nested the other way round the fade silently never
+					fires (sveltejs/svelte#11935 — a transition inside a {#key} wrapping
+					another block is skipped). |global because the enclosing {#if g.selected}
+					owns the mount, so a local intro would not run here either.
+
+					min-h-0 lets this shrink below its content inside the flex column, so a
+					long entry scrolls here instead of pushing the sheet taller. -->
+					{#key lemma}
+						<div
+							in:fade|global={{ duration: 200 }}
+							class="min-h-0 grow overflow-y-auto p-2 lg:p-4">
+							{#if lemma}
+								<Definition {lemma} />
+							{/if}
+						</div>
+					{/key}
+				</div>
+			{:else}
+				<!-- Desktop only, since the mobile sheet is hidden entirely when nothing is
+				selected. Says what the empty column is for rather than leaving a bare
+				panel the reader has to guess at. -->
+				<p class="m-auto max-w-56 p-4 text-center text-sm text-balance text-gray-500">
+					Click a word to see its definition and morphology.
+				</p>
+			{/if}
+		</aside>
 	</div>
 </div>
