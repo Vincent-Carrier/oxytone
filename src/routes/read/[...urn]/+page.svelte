@@ -17,6 +17,9 @@
 	let { data }: PageProps = $props()
 	let lemma = $derived(g.selected ? wordLemma(g.selected) : undefined)
 	let popover = $state<AskPopover>()
+	// See setUpTreebank: the initial focus is a per-page-load thing, but the
+	// attachment it lives in re-runs on every display toggle.
+	let focused = false
 
 	// `fly` parameters for the aside: below lg it is a bottom sheet that slides in
 	// and out, at lg the static sidebar, which must not animate. `transition:`
@@ -96,14 +99,28 @@
 	// Re-runs whenever the state in the article's class expression changes, and it
 	// writes `g.analysis` itself, so it must stay idempotent and clean up after
 	// itself — hence the single delegated listener below rather than one per anchor.
-	const setUpTreebank: Attachment = tb => {
+	const setUpTreebank: Attachment<HTMLElement> = tb => {
 		const q = (sel: string) => tb.querySelector<HTMLElement>(sel)
 		let title = q('h1')?.textContent ?? 'Oxytone'
 		document.title = title
+		// The article is the scroll container, so the arrow keys, space and PageDown
+		// only move the text once it holds focus — and landing on a page to read it
+		// is exactly when you want to page down without clicking first. preventScroll
+		// because focusing an element scrolls it into view, which would fight the
+		// hash anchor handled just below.
+		//
+		// Guarded, because this attachment re-runs on every display toggle: without
+		// it, flipping a switch in the display menu would yank focus off the menu
+		// and back onto the text.
 		let content = q('#tb-content')
 		g.content = content
 		let body = q('#tb-content main.body')
 		g.body = body
+
+		if (!focused) {
+			focused = true
+			tb.focus({ preventScroll: true })
+		}
 
 		if (!content) return
 		let l = location
@@ -164,6 +181,7 @@
 					'mem-mode': g.memMode
 				}
 			]}
+			tabindex="-1"
 			{@attach setUpTreebank}>
 			{@html data.treebank}
 		</article>

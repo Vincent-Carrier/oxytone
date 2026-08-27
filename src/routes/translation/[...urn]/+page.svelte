@@ -24,6 +24,12 @@
 	// top-layer stacking; anchor positioning is still not in Firefox, so the
 	// position is measured from the button's rect instead.
 	const setUpNotes: Attachment<HTMLElement> = article => {
+		// The article is the scroll container, so the arrow keys, space and PageDown
+		// only move the text once it holds focus — and landing on a page to read it
+		// is exactly when you want to page down without clicking first. preventScroll
+		// so focusing does not itself scroll the article into view.
+		article.focus({ preventScroll: true })
+
 		const pop = document.createElement('div')
 		pop.popover = 'auto'
 		pop.className = 'note-popover'
@@ -71,6 +77,7 @@
 		siblings for the same reason. -->
 		<article
 			class="translation flow-root h-full grow-1 overflow-y-auto scroll-smooth pt-4 pr-4"
+			tabindex="-1"
 			{@attach setUpNotes}>
 			<p class="mb-4 ml-[var(--padded-margin-w)]">
 				<!-- items-center, not items-baseline: an SVG icon has no text baseline of
