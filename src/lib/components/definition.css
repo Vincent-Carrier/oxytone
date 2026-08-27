@@ -289,6 +289,19 @@ table.cognates {
 		@apply pr-2 font-serif text-gray-800;
 	}
 
+	/* The asterisk marking a reconstructed form hangs in the gutter rather than
+	   sitting in the text, so *men- and mōs begin on the same vertical line and
+	   the column of forms reads straight down. Absolute so it takes no width;
+	   the cell is the containing block. */
+	& .cog-root .cog-form {
+		@apply relative;
+
+		&::before {
+			@apply absolute -left-2 text-gray-500;
+			content: '*';
+		}
+	}
+
 	& .cog-gloss {
 		@apply font-serif text-gray-600;
 	}

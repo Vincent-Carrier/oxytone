@@ -13,7 +13,7 @@
 // Bumped when the TSV changes, to re-populate a store built from older data.
 // Not the file's content hash — the URL is fixed (see the wiktionary plugin in
 // vite.config.ts) precisely so the cached copy is invalidated by this instead.
-const VERSION = 4
+const VERSION = 5
 const DB_NAME = 'oxytone'
 const STORE = 'wiktionary'
 const COGNATES = 'cognates'
@@ -383,14 +383,19 @@ export function cognatesHtml({ root, cognates }: Cognates): string {
 	return `<table class="cognates"><tbody>${[...head, ...cognates.map(c => row(c.lang, c.form, c.gloss))].join('')}</tbody></table>`
 }
 
-// 'PIE *ḱwṓ “dog”' -> ['PIE', '*ḱwṓ', 'dog']. The label is one or two words and
+// 'PIE *ḱwṓ “dog”' -> ['PIE', 'ḱwṓ', 'dog']. The label is one or two words and
 // the form always starts with the asterisk that marks it reconstructed, so the
 // asterisk is the split point.
+//
+// It is then dropped from the form itself: .cog-root .cog-form draws it back in
+// with a ::before that hangs in the column's padding, so the reconstructed form
+// starts on the same vertical line as the attested ones rather than a character
+// to the right of them.
 function splitRoot(root: string): [string, string, string] {
 	const star = root.indexOf('*')
 	if (star < 0) return [root, '', '']
 	const lang = root.slice(0, star).trim()
-	const rest = root.slice(star)
+	const rest = root.slice(star + 1)
 	const quote = rest.indexOf('“')
 	return quote < 0
 		? [lang, rest.trim(), '']
