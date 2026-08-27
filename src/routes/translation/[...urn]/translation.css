@@ -118,6 +118,11 @@
 	& .note-popover {
 		@apply elevated fixed m-0 max-w-72 bg-white px-3 py-2;
 		@apply font-sans text-xs leading-normal text-gray-800;
+		/* The UA stylesheet gives every [popover] `overflow: auto` and a
+		   viewport-sized max-height, which put a scrollbar on every note: the tail
+		   below is positioned outside this box on purpose, and that counts as
+		   overflow. Visible also being what lets the tail show at all. */
+		@apply max-h-none overflow-visible;
 
 		/* The tail, pointing back at the marker the note belongs to — which is what
 		   ties a note to its crux once the viewport clamp has pushed the box

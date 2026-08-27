@@ -74,13 +74,18 @@
 		const place = () => {
 			if (!anchor) return
 			const b = anchor.getBoundingClientRect()
+			// The scrollport, not the window: the text scrolls inside this element,
+			// which starts below the nav. Measuring against innerHeight would treat a
+			// marker hidden behind the nav as visible, and one on the last line as
+			// past the fold.
+			const view = scroller.getBoundingClientRect()
 
 			// The note travels with its marker: once the marker has scrolled out of
 			// the text, a note still pinned to the viewport is annotating nothing.
 			//
 			// The :popover-open check is not redundant — hidePopover throws on an
 			// already-closed popover, and a scroll can arrive after a light dismiss.
-			if (b.bottom < 0 || b.top > innerHeight) {
+			if (b.bottom < view.top || b.top > view.bottom) {
 				if (pop.matches(':popover-open')) pop.hidePopover()
 				return
 			}
@@ -90,9 +95,9 @@
 			// fully on screen.
 			const centre = b.left + b.width / 2 - p.width / 2
 			const left = Math.min(Math.max(8, centre), innerWidth - p.width - 8)
-			// Above by default, below when there is not room — the note should not
-			// cover the line it belongs to.
-			const above = b.top > p.height + 12
+			// Above by default, below when there is not room within the scrollport —
+			// the note should not cover the line it belongs to.
+			const above = b.top - view.top > p.height + 12
 			pop.style.left = `${left}px`
 			pop.style.top = `${above ? b.top - p.height - 8 : b.bottom + 8}px`
 
