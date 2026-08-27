@@ -42,11 +42,15 @@
 	// shared popover on demand. The native popover API handles light dismiss and
 	// top-layer stacking; anchor positioning is still not in Firefox, so the
 	// position is measured from the button's rect instead.
+	//
+	// Attached to the scroll container rather than the article, so `contains` still
+	// covers every note while the popover it appends is positioned against the
+	// element that actually scrolls.
 	const setUpNotes: Attachment<HTMLElement> = article => {
-		// The article is the scroll container, so the arrow keys, space and PageDown
+		// This element is the scroll container, so the arrow keys, space and PageDown
 		// only move the text once it holds focus — and landing on a page to read it
 		// is exactly when you want to page down without clicking first. preventScroll
-		// so focusing does not itself scroll the article into view.
+		// so focusing does not itself scroll it into view.
 		article.focus({ preventScroll: true })
 
 		const pop = document.createElement('div')
@@ -90,14 +94,29 @@
 <div class="flex h-screen flex-col print:h-auto">
 	<!-- No reading tools: they all act on treebank words this page does not have. -->
 	<Nav tools={false} />
-	<div class="flex overflow-y-auto">
+	<!-- The scroll container, rather than the article inside it. The article is a
+	centred prose-width column (max-w-prose, xl:mx-auto), so when it scrolled
+	itself the scrollbar was drawn at the right edge of that column — floating in
+	the middle of a wide window instead of against its edge. Scrolling the
+	full-width wrapper puts the bar where the window ends.
+
+	It carries the focus and the note listener for the same reason: both belong to
+	whatever actually scrolls and is keyed into. outline-none because that focus is
+	programmatic and this is a scroll container rather than a control: it is not
+	reachable by Tab, so the ring would only ever appear on load, marking something
+	the reader did not do. -->
+	<div
+		class="flex flex-1 overflow-y-auto scroll-smooth outline-none"
+		tabindex="-1"
+		{@attach setUpNotes}>
 		<!-- `.translation` is a direct child so its `& > hgroup` rule reaches the
 		heading the endpoint emits; the endpoint returns <hgroup> and <main> as
-		siblings for the same reason. -->
-		<article
-			class="translation flow-root h-full grow-1 overflow-y-auto scroll-smooth pt-4 pr-4"
-			tabindex="-1"
-			{@attach setUpNotes}>
+		siblings for the same reason.
+
+		The gutter lives here rather than on the scroll container above, so it sits
+		between the text and the scrollbar instead of between the scrollbar and the
+		window. -->
+		<article class="translation flow-root h-max w-full pt-4 pr-4">
 			<p class="mb-4 ml-[var(--padded-margin-w)]">
 				<!-- items-center, not items-baseline: an SVG icon has no text baseline of
 				its own, so aligning on one leaves the arrow sitting low. -->
