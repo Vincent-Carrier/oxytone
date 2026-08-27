@@ -174,7 +174,11 @@
 		<article
 			id="treebank"
 			class={[
-				'flow-root h-full grow-1 overflow-y-auto scroll-smooth pt-4 pr-4 leading-relaxed',
+				// outline-none because the focus in setUpTreebank is programmatic and this
+				// is a scroll container rather than a control: it is not reachable by Tab,
+				// so the ring would only ever appear on load, marking something the reader
+				// did not do.
+				'flow-root h-full grow-1 overflow-y-auto scroll-smooth pt-4 pr-4 leading-relaxed outline-none',
 				{
 					verbs: g.verbs,
 					syntax: g.colors,
