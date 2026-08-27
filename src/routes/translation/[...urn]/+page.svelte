@@ -43,15 +43,14 @@
 	// top-layer stacking; anchor positioning is still not in Firefox, so the
 	// position is measured from the button's rect instead.
 	//
-	// Attached to the scroll container rather than the article, so `contains` still
-	// covers every note while the popover it appends is positioned against the
-	// element that actually scrolls.
-	const setUpNotes: Attachment<HTMLElement> = article => {
+	// Attached to the scroll container, which is also what takes focus and what the
+	// notes must follow as it moves.
+	const setUpNotes: Attachment<HTMLElement> = scroller => {
 		// This element is the scroll container, so the arrow keys, space and PageDown
 		// only move the text once it holds focus — and landing on a page to read it
 		// is exactly when you want to page down without clicking first. preventScroll
 		// so focusing does not itself scroll it into view.
-		article.focus({ preventScroll: true })
+		scroller.focus({ preventScroll: true })
 
 		const pop = document.createElement('div')
 		pop.popover = 'auto'
@@ -62,7 +61,11 @@
 		const tail = document.createElement('div')
 		tail.className = 'note-tail'
 		pop.append(body, tail)
-		article.append(pop)
+		// Appended inside .translation, not on the scroller: every rule for this
+		// popover is scoped under .translation in translation.css, so hanging it off
+		// the scroller (that element's parent) leaves it with UA styles alone — no
+		// border, no tail, centred in the viewport.
+		;(scroller.querySelector('.translation') ?? scroller).append(pop)
 
 		// The marker the open note belongs to, so it can be re-anchored while the
 		// page moves under it.
@@ -104,7 +107,7 @@
 
 		const onClick = (ev: MouseEvent) => {
 			const btn = (ev.target as Element).closest<HTMLButtonElement>('button.note')
-			if (!btn || !article.contains(btn)) return
+			if (!btn || !scroller.contains(btn)) return
 
 			body.textContent = btn.dataset.note ?? ''
 			anchor = btn
@@ -118,10 +121,10 @@
 
 		// A note is anchored to a marker in the text, so it has to follow it. Passive
 		// and on the scrolling element rather than the window, since that is what
-		// moves here (the article does not scroll — see the wrapper below).
+		// moves here — the article inside it does not scroll.
 		const onMove = () => place()
-		article.addEventListener('click', onClick)
-		article.addEventListener('scroll', onMove, { passive: true })
+		scroller.addEventListener('click', onClick)
+		scroller.addEventListener('scroll', onMove, { passive: true })
 		addEventListener('resize', onMove)
 		// Dropping the anchor on close stops a stray scroll from re-showing a note
 		// the reader has dismissed.
@@ -131,8 +134,8 @@
 		pop.addEventListener('toggle', onToggle)
 
 		return () => {
-			article.removeEventListener('click', onClick)
-			article.removeEventListener('scroll', onMove)
+			scroller.removeEventListener('click', onClick)
+			scroller.removeEventListener('scroll', onMove)
 			removeEventListener('resize', onMove)
 			pop.removeEventListener('toggle', onToggle)
 			pop.remove()
