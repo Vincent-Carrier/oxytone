@@ -13,7 +13,7 @@
 // Bumped when the TSV changes, to re-populate a store built from older data.
 // Not the file's content hash — the URL is fixed (see the wiktionary plugin in
 // vite.config.ts) precisely so the cached copy is invalidated by this instead.
-const VERSION = 2
+const VERSION = 3
 const DB_NAME = 'oxytone'
 const STORE = 'wiktionary'
 const COGNATES = 'cognates'
@@ -24,12 +24,13 @@ const COGNATES_URL = '/wiktionary-cognates.tsv'
 export type Sense = { pos: string; def: string }
 type Entry = { lemma: string; senses: Sense[] }
 
-// A cognate in one of the three families worth showing a classicist — Sanskrit,
-// Germanic, Romance. `translit` and `gloss` are often absent upstream.
-export type Cognate = { lang: string; form: string; translit: string; gloss: string }
-// `root` is the proto-form the cognates descend from ("PIE *ḱwṓ “dog”"), which is
-// what makes the list cohere rather than read as a pile of foreign words.
-type CognateEntry = { lemma: string; root: string; cognates: Cognate[] }
+// A cognate in one of the two families worth showing a classicist: attested
+// Germanic and Romance. `gloss` is often absent upstream.
+export type Cognate = { lang: string; form: string; gloss: string }
+// `root` is the proto-form the cognates descend from ("PIE *ḱwṓ “dog”"), which
+// is what makes them a list rather than a pile of foreign words.
+export type Cognates = { root: string; cognates: Cognate[] }
+type CognateEntry = { lemma: string } & Cognates
 
 // Both stores live in one database so a single `clear` empties everything the
 // offline features own, and one version bump migrates both.
@@ -125,6 +126,7 @@ export async function populate(signal?: AbortSignal): Promise<number> {
 
 	const db = await open()
 	try {
+		await clearStore(db, STORE)
 		const { push, flush, written } = batcher<Entry>(db, STORE)
 		// Senses for one lemma arrive on consecutive rows, so they accumulate here
 		// and flush when the lemma changes.
@@ -178,6 +180,18 @@ async function stamp(db: IDBDatabase) {
 	})
 }
 
+// Empties a store before it is re-imported. put() overwrites a row whose key is
+// still present but leaves behind any lemma the new file has dropped — after a
+// filter change those stale rows are exactly the ones meant to disappear.
+async function clearStore(db: IDBDatabase, store: string) {
+	const tx = db.transaction(store, 'readwrite')
+	tx.objectStore(store).clear()
+	await new Promise<void>((resolve, reject) => {
+		tx.oncomplete = () => resolve()
+		tx.onerror = () => reject(tx.error)
+	})
+}
+
 // Batched writes into one store. A transaction per row would spend the whole
 // import in transaction overhead; a single transaction for 20,000 rows holds
 // them all in memory before committing.
@@ -214,6 +228,7 @@ async function populateCognates(db: IDBDatabase, signal?: AbortSignal) {
 	const res = await fetch(COGNATES_URL, { signal })
 	if (!res.ok || !res.body) throw new Error(`cognates: ${res.status}`)
 
+	await clearStore(db, COGNATES)
 	const { push, flush } = batcher<CognateEntry>(db, COGNATES)
 	let first = true
 	for await (const line of lines(res.body, signal)) {
@@ -248,9 +263,7 @@ async function populateCognates(db: IDBDatabase, signal?: AbortSignal) {
 // The proto-form and cognates for a lemma, or undefined if it has neither.
 // Separate from lookup() because coverage differs: a lemma can have a gloss and
 // no etymology, or the reverse.
-export async function cognatesFor(
-	lemma: string
-): Promise<{ root: string; cognates: Cognate[] } | undefined> {
+export async function cognatesFor(lemma: string): Promise<Cognates | undefined> {
 	const db = await open()
 	try {
 		if (!db.objectStoreNames.contains(COGNATES)) return undefined
@@ -345,31 +358,27 @@ export function wiktionaryHtml(lemma: string, senses: Sense[]): string {
 	)
 }
 
-// The proto-form and its cognates, as a block appended under a definition.
+// The cognates for a lemma, as a table appended under its definition.
 //
 // Built here rather than in a component because the offline path in the service
 // worker needs the same markup, and because the online path has no server to
 // build it: this data lives only in the browser. definition.svelte renders it
 // alongside whichever definition it received.
-export function cognatesHtml(root: string, cognates: Cognate[]): string {
+export function cognatesHtml({ root, cognates }: Cognates): string {
 	const rows = cognates
-		.map(c => {
-			// The transliteration is what makes a Devanagari or Gothic form readable
-			// to someone who does not have the script; both are often absent.
-			const form =
-				escape(c.form) +
-				(c.translit ? ` <span class="tr">(${escape(c.translit)})</span>` : '')
-			const gloss = c.gloss ? ` <span class="gloss">“${escape(c.gloss)}”</span>` : ''
-			return (
-				`<li><span class="cog-lang">${escape(c.lang)}</span>` +
-				`<span class="cog-form">${form}${gloss}</span></li>`
-			)
-		})
+		.map(
+			c =>
+				'<tr>' +
+				`<td class="cog-lang">${escape(c.lang)}</td>` +
+				`<td class="cog-form">${escape(c.form)}</td>` +
+				`<td class="cog-gloss">${c.gloss ? escape(c.gloss) : ''}</td>` +
+				'</tr>'
+		)
 		.join('')
-	// The root leads: it is the reason the forms below it belong on one list.
-	const head = root ? `<p class="cog-root">${escape(root)}</p>` : ''
-	const list = rows ? `<ul class="cognates">${rows}</ul>` : ''
-	return `<div class="cognate-block">${head}${list}</div>`
+	// The root is the table's caption: it heads the list and is not a member of
+	// it, and a lemma can have one with no attested cognates at all.
+	const caption = root ? `<caption>${escape(root)}</caption>` : ''
+	return `<table class="cognates">${caption}<tbody>${rows}</tbody></table>`
 }
 
 // Shown when the network is gone and Wiktionary has no entry for this lemma —

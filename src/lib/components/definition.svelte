@@ -72,7 +72,7 @@
 						     all, and a lemma can have one without the other. -->
 						{#await cognates then found}
 							{#if found}
-								{@html cognatesHtml(found.root, found.cognates)}
+								{@html cognatesHtml(found)}
 							{/if}
 						{/await}
 						{@render validatedLink('wiktionary.org', 'https://en.wiktionary.org/wiki/')}

@@ -268,43 +268,35 @@ dl {
 	@apply text-sm text-gray-500 italic;
 }
 
-/* Cognates, under the Wiktionary senses. The point of the block is the
-   comparison, so the languages form a narrow column the eye can run down and
-   the forms line up against it. */
-.cognate-block {
-	@apply mt-3 border-t-1 border-gray-200 pt-2;
-}
+/* Cognates, under the Wiktionary senses. A table because that is what it is:
+   one row per language, and the point is scanning down the forms to see the
+   family resemblance. */
+table.cognates {
+	@apply mt-3 w-full border-t-1 border-gray-200 pt-2 text-left text-xs;
 
-/* The proto-form the cognates descend from — the reason they are a list rather
-   than a pile. Set apart from them, since it is the head and not a member. */
-.cog-root {
-	@apply mb-1 font-serif text-xs text-gray-700;
-}
-
-ul.cognates {
-	@apply flex flex-col gap-y-0.5 text-xs;
-
-	& li {
-		@apply flex gap-x-2;
+	/* The proto-form the cognates descend from, which is why they are a list at
+	   all. A caption because it heads the table without being a row in it — and a
+	   lemma can have a root with no attested cognates under it. */
+	& caption {
+		@apply mb-1 text-left font-serif text-gray-700;
 	}
 
-	/* Fixed width so the forms align into a column; the longest label here is
-	   "Middle High German", which would push the forms far right, so it wraps
-	   rather than widening the gutter for every other row. */
+	& td {
+		@apply py-0.5 align-baseline;
+	}
+
+	/* Fixed width so the forms align into a column the eye can run down. The
+	   longest label is "Middle High German", which wraps rather than widening the
+	   gutter for every other row. */
 	& .cog-lang {
-		@apply w-24 shrink-0 font-sans text-gray-500;
+		@apply w-24 pr-2 font-sans text-gray-500;
 	}
 
 	& .cog-form {
-		@apply font-serif text-gray-800;
+		@apply pr-2 font-serif text-gray-800;
 	}
 
-	/* The transliteration and gloss are support for the form, not the form. */
-	& .tr {
-		@apply text-gray-600 italic;
-	}
-
-	& .gloss {
-		@apply text-gray-600;
+	& .cog-gloss {
+		@apply font-serif text-gray-600;
 	}
 }

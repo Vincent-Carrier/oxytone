@@ -29,39 +29,44 @@ CACHE = Path(tempfile.gettempdir()) / 'kaikki-grc.jsonl.gz'
 # The Greek letters themselves, not words — ~20% of entries.
 SKIP_POS = {'character', 'symbol'}
 
-# Which cognate languages are worth showing a classicist. Sanskrit for the
-# Indo-European depth, Germanic and Romance because those are the families an
-# English-speaking reader already half-knows — seeing that λόγος and Latin
-# `legere` are the same word is the moment etymology earns its place.
+# Which cognate languages are worth showing a classicist: attested Germanic and
+# Romance, the families an English-speaking reader already half-knows. Seeing
+# that λόγος and Latin `legere` are the same word is the moment etymology earns
+# its place on the page.
 #
-# The dump also carries Armenian, Lithuanian, Slavic, Sumerian and more. They
-# are real cognates and useless here: a reader who cannot read Old Armenian
-# learns nothing from being shown it.
-SANSKRIT = {'sa'}
+# Deliberately excluded, though the dump offers them: Sanskrit and Gothic (real
+# cognates, but a reader who cannot read Devanagari or Gothic script learns
+# nothing from being shown one), Armenian, Lithuanian, Slavic and Sumerian.
 GERMANIC = {
     'en', 'ang', 'enm', 'sco',
-    'de', 'goh', 'gmh', 'nl', 'dum', 'odt', 'frk', 'osx', 'yi',
+    'de', 'goh', 'gmh', 'nl', 'dum', 'odt', 'osx', 'yi',
     'non', 'is', 'da', 'sv', 'no', 'nb', 'nn', 'fo',
-    'got', 'gem-pro', 'ofs', 'fy', 'af',
+    'ofs', 'fy', 'af',
 }
 ROMANCE = {
     'la', 'it', 'fr', 'fro', 'frm', 'es', 'osp', 'pt', 'ro', 'ca', 'oc',
     'gl', 'sc', 'rm', 'ast', 'an', 'scn', 'nap', 'vec', 'lld', 'co',
     'roa-opt', 'roa-pro',
 }
-COGNATE_LANGS = SANSKRIT | GERMANIC | ROMANCE
+COGNATE_LANGS = GERMANIC | ROMANCE
+
+# The proto-form the word descends from, shown above the cognates: it is the
+# reason they are a list rather than a pile of foreign words. Reconstructed
+# rather than attested, hence the asterisk Wiktionary gives these forms.
+ROOT_LANGS = {
+    'ine-pro': 'PIE',
+    'grk-pro': 'Proto-Hellenic',
+}
 
 # How each code is labelled in the sidebar. Anything absent falls back to the
 # code itself, which is ugly enough to notice and fix.
 LANG_NAMES = {
-    'sa': 'Sanskrit',
     'en': 'English', 'ang': 'Old English', 'enm': 'Middle English', 'sco': 'Scots',
     'de': 'German', 'goh': 'Old High German', 'gmh': 'Middle High German',
-    'nl': 'Dutch', 'dum': 'Middle Dutch', 'odt': 'Old Dutch', 'frk': 'Frankish',
+    'nl': 'Dutch', 'dum': 'Middle Dutch', 'odt': 'Old Dutch',
     'osx': 'Old Saxon', 'yi': 'Yiddish', 'non': 'Old Norse', 'is': 'Icelandic',
     'da': 'Danish', 'sv': 'Swedish', 'no': 'Norwegian', 'nb': 'Norwegian',
-    'nn': 'Norwegian', 'fo': 'Faroese', 'got': 'Gothic',
-    'gem-pro': 'Proto-Germanic', 'ofs': 'Old Frisian', 'fy': 'Frisian',
+    'nn': 'Norwegian', 'fo': 'Faroese', 'ofs': 'Old Frisian', 'fy': 'Frisian',
     'af': 'Afrikaans',
     'la': 'Latin', 'it': 'Italian', 'fr': 'French', 'fro': 'Old French',
     'frm': 'Middle French', 'es': 'Spanish', 'osp': 'Old Spanish',
@@ -70,16 +75,6 @@ LANG_NAMES = {
     'an': 'Aragonese', 'scn': 'Sicilian', 'nap': 'Neapolitan',
     'vec': 'Venetian', 'lld': 'Ladin', 'co': 'Corsican',
     'roa-opt': 'Old Portuguese', 'roa-pro': 'Old Provençal',
-}
-
-# The proto-language a word is inherited from or derived from, which is what
-# makes a cognate list cohere: it is the reason σκύλος and "sky" belong on the
-# same list. Only the ancestors worth naming — `der` also points at Semitic
-# sources and at Wiktionary's internal bookkeeping codes (qsb-*).
-ROOT_LANGS = {
-    'ine-pro': 'PIE',
-    'grk-pro': 'Proto-Hellenic',
-    'gem-pro': 'Proto-Germanic',
 }
 
 
@@ -148,16 +143,16 @@ def entry_rows(entry: dict):
 
 
 def cognate_row(entry: dict):
-    """Yield (lemma, root, cognates) for one entry, if it has any worth showing.
+    """Yield (lemma, root, cognates) for one entry, if it has either.
 
-    Both fields come from etymology_templates, which wiktextract has already
-    parsed out of the prose — `cog` for a sibling language, `inh`/`der` for the
-    ancestor. Reading those beats parsing etymology_text, which is free-form
-    ("Cognates include Sanskrit … and Old English …") and inconsistent.
+    Both come from etymology_templates, which wiktextract has already parsed out
+    of the prose — `cog` for a sibling language, `inh`/`der` for the proto-form.
+    Reading those beats parsing etymology_text, which is free-form ("Cognates
+    include Latin … and Old English …").
 
-    Cognates are packed one per `|` group as lang/form/translit/gloss, the same
-    pipe convention the definitions file uses, so both are read by the same
-    splitter on the other end.
+    Cognates are packed one per `|` group as lang/form/gloss, the same pipe
+    convention the definitions file uses, so both are read by the same splitter
+    on the other end.
     """
     if entry.get('pos') in SKIP_POS:
         return
@@ -172,9 +167,9 @@ def cognate_row(entry: dict):
         args = t.get('args') or {}
         name = t.get('name')
 
-        # The first ancestor named wins: templates run oldest-first, so for a
-        # word inherited from Proto-Hellenic out of PIE this takes the PIE form,
-        # which is the one that explains the cognates below it.
+        # The first ancestor named wins: templates run oldest-first, so a word
+        # inherited from Proto-Hellenic out of PIE takes the PIE form, which is
+        # the one that explains the cognates below it.
         if name in ('inh', 'der') and not root:
             label = ROOT_LANGS.get(args.get('2', ''))
             form = clean(args.get('3', ''))
@@ -192,19 +187,17 @@ def cognate_row(entry: dict):
         if not form:
             continue
         lang = LANG_NAMES.get(code, code)
-        translit = clean(args.get('tr', ''))
         gloss_ = clean(args.get('t') or args.get('4', ''))
         # Slashes separate the fields within one cognate, so anything that
         # already contains one would split wrong.
-        parts = [p.replace('/', '⁄') for p in (lang, form, translit, gloss_)]
+        parts = [p.replace('/', '⁄') for p in (lang, form, gloss_)]
         cognates.append('/'.join(parts))
 
     if not root and not cognates:
         return
 
-    # Same form from two languages is one fact stated twice.
-    seen = dict.fromkeys(cognates)
-    yield clean(word), root, ' | '.join(seen)
+    # The same language and form twice is one fact stated twice.
+    yield clean(word), root, ' | '.join(dict.fromkeys(cognates))
 
 
 def main() -> int:
