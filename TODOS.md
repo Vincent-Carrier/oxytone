@@ -1,5 +1,0 @@
-- Fix LSJ shortdefs when a word has more than one meaning
-- Fix iPhone notch landscape mode
-- Get rid of Python server and generate flashcards with BaseX
-- Index of place and people names from english TEI, with links to Wikidata / Pleiades / ToposText, etc.
-- Pull notes from english TEI
