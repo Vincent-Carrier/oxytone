@@ -13,7 +13,7 @@
 // Bumped when the TSV changes, to re-populate a store built from older data.
 // Not the file's content hash — the URL is fixed (see the wiktionary plugin in
 // vite.config.ts) precisely so the cached copy is invalidated by this instead.
-const VERSION = 3
+const VERSION = 4
 const DB_NAME = 'oxytone'
 const STORE = 'wiktionary'
 const COGNATES = 'cognates'
@@ -365,20 +365,40 @@ export function wiktionaryHtml(lemma: string, senses: Sense[]): string {
 // build it: this data lives only in the browser. definition.svelte renders it
 // alongside whichever definition it received.
 export function cognatesHtml({ root, cognates }: Cognates): string {
-	const rows = cognates
-		.map(
-			c =>
-				'<tr>' +
-				`<td class="cog-lang">${escape(c.lang)}</td>` +
-				`<td class="cog-form">${escape(c.form)}</td>` +
-				`<td class="cog-gloss">${c.gloss ? escape(c.gloss) : ''}</td>` +
-				'</tr>'
-		)
-		.join('')
-	// The root is the table's caption: it heads the list and is not a member of
-	// it, and a lemma can have one with no attested cognates at all.
-	const caption = root ? `<caption>${escape(root)}</caption>` : ''
-	return `<table class="cognates">${caption}<tbody>${rows}</tbody></table>`
+	const row = (lang: string, form: string, gloss: string, cls = '') =>
+		`<tr${cls ? ` class="${cls}"` : ''}>` +
+		`<td class="cog-lang">${escape(lang)}</td>` +
+		`<td class="cog-form">${escape(form)}</td>` +
+		`<td class="cog-gloss">${gloss ? escape(gloss) : ''}</td>` +
+		'</tr>'
+
+	// The root is the first row rather than a caption, so its language and form
+	// land in the same two columns as everything below it — the proto-form and its
+	// reflexes read as one list. Stored as one string ('PIE *ḱwṓ “dog”'), so it is
+	// split back into the columns here.
+	const head = root ? [row(...splitRoot(root), 'cog-root')] : []
+	return `<table class="cognates"><tbody>${[...head, ...cognates.map(c => row(c.lang, c.form, c.gloss))].join('')}</tbody></table>`
+}
+
+// 'PIE *ḱwṓ “dog”' -> ['PIE', '*ḱwṓ', 'dog']. The label is one or two words and
+// the form always starts with the asterisk that marks it reconstructed, so the
+// asterisk is the split point.
+function splitRoot(root: string): [string, string, string] {
+	const star = root.indexOf('*')
+	if (star < 0) return [root, '', '']
+	const lang = root.slice(0, star).trim()
+	const rest = root.slice(star)
+	const quote = rest.indexOf('“')
+	return quote < 0
+		? [lang, rest.trim(), '']
+		: [
+				lang,
+				rest.slice(0, quote).trim(),
+				rest
+					.slice(quote + 1)
+					.replace(/”$/, '')
+					.trim()
+			]
 }
 
 // Shown when the network is gone and Wiktionary has no entry for this lemma —

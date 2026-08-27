@@ -274,11 +274,12 @@ dl {
 table.cognates {
 	@apply mt-3 w-full border-t-1 border-gray-200 pt-2 text-left text-xs;
 
-	/* The proto-form the cognates descend from, which is why they are a list at
-	   all. A caption because it heads the table without being a row in it — and a
-	   lemma can have a root with no attested cognates under it. */
-	& caption {
-		@apply mb-1 text-left font-serif text-gray-700;
+	/* The proto-form the cognates descend from, as the table's first row so its
+	   language and form sit in the same columns as the attested forms below. A
+	   rule under it marks it as the head of the list without setting it apart —
+	   and a lemma can have a root with no attested cognates at all. */
+	& .cog-root td {
+		@apply border-b-1 border-gray-200 pb-1 text-gray-700;
 	}
 
 	& td {

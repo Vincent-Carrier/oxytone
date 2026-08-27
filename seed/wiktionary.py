@@ -175,6 +175,11 @@ def cognate_row(entry: dict):
             form = clean(args.get('3', ''))
             if label and form:
                 gloss_ = clean(args.get('t') or args.get('4', ''))
+                # A gloss that is itself a starred form is an alternate
+                # reconstruction ("*-eh-nos"), not a meaning — 95 of the 695 —
+                # and it reads as nonsense in a column of English glosses.
+                if gloss_.startswith('*'):
+                    gloss_ = ''
                 root = f'{label} {form}' + (f' “{gloss_}”' if gloss_ else '')
             continue
 
