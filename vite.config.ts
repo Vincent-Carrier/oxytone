@@ -17,31 +17,40 @@ import { readFileSync } from 'node:fs'
 // Deliberately not content-hashed. The service worker fetches this by a fixed
 // URL, and re-fetches it when its own version marker changes rather than when
 // the filename does.
-const DICT_SOURCE = 'seed/wiktionary-defs.tsv'
-const DICT_URL = '/wiktionary-defs.tsv'
 const DICT_TYPE = 'text/tab-separated-values; charset=utf-8'
+// Definitions, and the etymology shown under them. Two files rather than one
+// because their coverage differs — a lemma can have a gloss and no etymology,
+// or the reverse — and because the definitions are the half worth having if the
+// second download fails.
+const DICT_FILES = [
+	['/wiktionary-defs.tsv', 'seed/wiktionary-defs.tsv'],
+	['/wiktionary-cognates.tsv', 'seed/wiktionary-cognates.tsv']
+] as const
 
 function wiktionary(): Plugin {
 	return {
 		name: 'oxytone-wiktionary',
-		// Dev has no build assets, so the file is read off disk per request. Each
-		// browser fetches it once, so the cost does not matter.
+		// Dev has no build assets, so the files are read off disk per request. Each
+		// browser fetches them once, so the cost does not matter.
 		configureServer(server) {
 			server.middlewares.use((req, res, next) => {
-				if (req.url !== DICT_URL) return next()
+				const match = DICT_FILES.find(([url]) => url === req.url)
+				if (!match) return next()
 				res.setHeader('content-type', DICT_TYPE)
-				res.end(readFileSync(DICT_SOURCE))
+				res.end(readFileSync(match[1]))
 			})
 		},
-		// `client` only: the file is for the browser, and SvelteKit builds the
+		// `client` only: the files are for the browser, and SvelteKit builds the
 		// client and the server as separate passes.
 		generateBundle(_options, _bundle, isWrite) {
 			if (!isWrite || this.environment?.name !== 'client') return
-			this.emitFile({
-				type: 'asset',
-				fileName: DICT_URL.slice(1),
-				source: readFileSync(DICT_SOURCE)
-			})
+			for (const [url, source] of DICT_FILES) {
+				this.emitFile({
+					type: 'asset',
+					fileName: url.slice(1),
+					source: readFileSync(source)
+				})
+			}
 		}
 	}
 }

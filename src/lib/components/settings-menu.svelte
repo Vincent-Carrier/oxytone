@@ -12,16 +12,20 @@
 	// The offline dictionary. Read when the menu opens rather than on mount, so
 	// an IndexedDB round-trip never sits on the read page's critical path.
 	let entries = $state<number>()
+	let cognates = $state(0)
 	let busy = $state(false)
 
 	async function refresh() {
-		entries = (await status().catch(() => ({ entries: 0 }))).entries
+		const s = await status().catch(() => ({ entries: 0, cognates: 0 }))
+		entries = s.entries
+		cognates = s.cognates
 	}
 
 	async function download() {
 		busy = true
 		try {
 			entries = await populate()
+			await refresh()
 		} catch {
 			// Left as-is: the count stays put and the button remains available to
 			// retry. Nothing else in the app depends on this having succeeded.
@@ -37,6 +41,7 @@
 		busy = true
 		try {
 			await clearDictionary()
+			cognates = 0
 			for (const key of await caches.keys()) {
 				if (key.startsWith('oxytone-')) await caches.delete(key)
 			}
@@ -149,8 +154,9 @@
 					{#if entries === undefined}
 						Checking the dictionary…
 					{:else if entries > 0}
-						{entries.toLocaleString()} Wiktionary entries stored. Definitions for these work
-						without a connection; LSJ always needs one.
+						{entries.toLocaleString()} Wiktionary entries stored{cognates
+							? `, ${cognates.toLocaleString()} with cognates`
+							: ''}. These work without a connection; LSJ always needs one.
 					{:else}
 						Store the Wiktionary dictionary (about 650 KB) so definitions work without a
 						connection.

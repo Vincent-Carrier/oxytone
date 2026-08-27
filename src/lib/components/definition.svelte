@@ -4,10 +4,16 @@
 	import '$lib/components/ref.svelte'
 	import ky from 'ky'
 	import ExternalIcon from '~icons/heroicons/arrow-top-right-on-square-16-solid'
+	import { cognatesFor, cognatesHtml } from '$lib/dictionary'
 	import './definition.css'
 
 	type Props = { lemma: string }
 	let { lemma }: Props = $props()
+
+	// Cognates come from the offline dictionary rather than the server, so this is
+	// a local lookup that resolves whether or not there is a network. Undefined
+	// for the ~half of lemmas with no etymology worth showing.
+	let cognates = $derived(cognatesFor(lemma).catch(() => undefined))
 
 	type Source = { source: string; html: string }
 
@@ -60,6 +66,15 @@
 				{@html html}
 				<div class="mb-2">
 					{#if source === 'wiktionary'}
+						<!-- Under the Wiktionary senses, since that is where the etymology
+						     comes from. Awaited separately from the definition: the cognates
+						     live in IndexedDB, so they resolve in a millisecond or not at
+						     all, and a lemma can have one without the other. -->
+						{#await cognates then found}
+							{#if found}
+								{@html cognatesHtml(found.root, found.cognates)}
+							{/if}
+						{/await}
 						{@render validatedLink('wiktionary.org', 'https://en.wiktionary.org/wiki/')}
 					{:else}
 						{@render validatedLink('lsj.gr', 'https://lsj.gr/wiki/')}

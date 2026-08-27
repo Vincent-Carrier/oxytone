@@ -13,24 +13,35 @@
 // Bumped when the TSV changes, to re-populate a store built from older data.
 // Not the file's content hash — the URL is fixed (see the wiktionary plugin in
 // vite.config.ts) precisely so the cached copy is invalidated by this instead.
-const VERSION = 1
+const VERSION = 2
 const DB_NAME = 'oxytone'
 const STORE = 'wiktionary'
+const COGNATES = 'cognates'
 const META = 'meta'
 const TSV_URL = '/wiktionary-defs.tsv'
+const COGNATES_URL = '/wiktionary-cognates.tsv'
 
 export type Sense = { pos: string; def: string }
 type Entry = { lemma: string; senses: Sense[] }
+
+// A cognate in one of the three families worth showing a classicist — Sanskrit,
+// Germanic, Romance. `translit` and `gloss` are often absent upstream.
+export type Cognate = { lang: string; form: string; translit: string; gloss: string }
+// `root` is the proto-form the cognates descend from ("PIE *ḱwṓ “dog”"), which is
+// what makes the list cohere rather than read as a pile of foreign words.
+type CognateEntry = { lemma: string; root: string; cognates: Cognate[] }
 
 // Both stores live in one database so a single `clear` empties everything the
 // offline features own, and one version bump migrates both.
 function open(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
-		const req = indexedDB.open(DB_NAME, 1)
+		const req = indexedDB.open(DB_NAME, 2)
 		req.onupgradeneeded = () => {
 			const db = req.result
 			if (!db.objectStoreNames.contains(STORE))
 				db.createObjectStore(STORE, { keyPath: 'lemma' })
+			if (!db.objectStoreNames.contains(COGNATES))
+				db.createObjectStore(COGNATES, { keyPath: 'lemma' })
 			if (!db.objectStoreNames.contains(META)) db.createObjectStore(META)
 		}
 		req.onsuccess = () => resolve(req.result)
@@ -60,15 +71,20 @@ export async function lookup(lemma: string): Promise<Sense[] | undefined> {
 	}
 }
 
-export async function status(): Promise<{ entries: number; version: number | undefined }> {
+export async function status(): Promise<{
+	entries: number
+	cognates: number
+	version: number | undefined
+}> {
 	const db = await open()
 	try {
-		const tx = db.transaction([STORE, META], 'readonly')
-		const [entries, version] = await Promise.all([
+		const tx = db.transaction([STORE, COGNATES, META], 'readonly')
+		const [entries, cognates, version] = await Promise.all([
 			promisify(tx.objectStore(STORE).count()),
+			promisify(tx.objectStore(COGNATES).count()),
 			promisify<number | undefined>(tx.objectStore(META).get('version'))
 		])
-		return { entries, version }
+		return { entries, cognates, version }
 	} finally {
 		db.close()
 	}
@@ -83,38 +99,36 @@ export async function status(): Promise<{ entries: number; version: number | und
 // Rows are written in batches, so a dropped connection leaves a partial store
 // that the version marker (written only at the end) correctly treats as absent.
 export async function populate(signal?: AbortSignal): Promise<number> {
-	const { entries, version } = await status()
-	if (version === VERSION && entries > 0) return entries
+	const state = await status()
+	const current = state.version === VERSION
+	// Each file is skipped on its own. They are downloaded together but their
+	// stores can diverge: a schema bump that adds a store leaves the older one
+	// populated and the new one empty, and re-fetching 1.9 MB of definitions
+	// already in hand to collect 190 KB of etymology would be pure waste.
+	const haveDefs = current && state.entries > 0
+	const haveCognates = current && state.cognates > 0
+	if (haveDefs && haveCognates) return state.entries
+
+	if (haveDefs) {
+		const db = await open()
+		try {
+			await populateCognates(db, signal)
+			await stamp(db)
+			return state.entries
+		} finally {
+			db.close()
+		}
+	}
 
 	const res = await fetch(TSV_URL, { signal })
 	if (!res.ok || !res.body) throw new Error(`dictionary: ${res.status}`)
 
 	const db = await open()
 	try {
-		let batch: Entry[] = []
-		let count = 0
+		const { push, flush, written } = batcher<Entry>(db, STORE)
 		// Senses for one lemma arrive on consecutive rows, so they accumulate here
 		// and flush when the lemma changes.
 		let current: Entry | undefined
-
-		const write = async () => {
-			if (!batch.length) return
-			const rows = batch
-			batch = []
-			const tx = db.transaction(STORE, 'readwrite')
-			const store = tx.objectStore(STORE)
-			for (const row of rows) store.put(row)
-			await new Promise<void>((resolve, reject) => {
-				tx.oncomplete = () => resolve()
-				tx.onerror = () => reject(tx.error)
-			})
-			count += rows.length
-		}
-
-		const push = async (entry: Entry) => {
-			batch.push(entry)
-			if (batch.length >= 1000) await write()
-		}
 
 		let first = true
 		for await (const line of lines(res.body, signal)) {
@@ -139,15 +153,112 @@ export async function populate(signal?: AbortSignal): Promise<number> {
 			}
 		}
 		if (current) await push(current)
-		await write()
+		await flush()
 
-		const tx = db.transaction(META, 'readwrite')
-		tx.objectStore(META).put(VERSION, 'version')
+		// Cognates are a separate, smaller file with its own coverage, but one
+		// download step: a reader who has the dictionary should have both, and
+		// failing here must not cost them the definitions already written.
+		await populateCognates(db, signal).catch(() => {})
+
+		await stamp(db)
+		return written()
+	} finally {
+		db.close()
+	}
+}
+
+// Written last, so an interrupted download leaves a store the next run treats as
+// absent rather than complete.
+async function stamp(db: IDBDatabase) {
+	const tx = db.transaction(META, 'readwrite')
+	tx.objectStore(META).put(VERSION, 'version')
+	await new Promise<void>((resolve, reject) => {
+		tx.oncomplete = () => resolve()
+		tx.onerror = () => reject(tx.error)
+	})
+}
+
+// Batched writes into one store. A transaction per row would spend the whole
+// import in transaction overhead; a single transaction for 20,000 rows holds
+// them all in memory before committing.
+function batcher<T>(db: IDBDatabase, store: string, size = 1000) {
+	let batch: T[] = []
+	let count = 0
+
+	const flush = async () => {
+		if (!batch.length) return
+		const rows = batch
+		batch = []
+		const tx = db.transaction(store, 'readwrite')
+		const os = tx.objectStore(store)
+		for (const row of rows) os.put(row)
 		await new Promise<void>((resolve, reject) => {
 			tx.oncomplete = () => resolve()
 			tx.onerror = () => reject(tx.error)
 		})
-		return count
+		count += rows.length
+	}
+
+	return {
+		flush,
+		written: () => count,
+		push: async (row: T) => {
+			batch.push(row)
+			if (batch.length >= size) await flush()
+		}
+	}
+}
+
+// The cognate file: one row per lemma, so no accumulation across rows.
+async function populateCognates(db: IDBDatabase, signal?: AbortSignal) {
+	const res = await fetch(COGNATES_URL, { signal })
+	if (!res.ok || !res.body) throw new Error(`cognates: ${res.status}`)
+
+	const { push, flush } = batcher<CognateEntry>(db, COGNATES)
+	let first = true
+	for await (const line of lines(res.body, signal)) {
+		// The header row: lemma \t root \t cognates
+		if (first) {
+			first = false
+			if (line.startsWith('lemma\t')) continue
+		}
+		const [lemma, root, packed] = line.split('\t')
+		if (!lemma) continue
+		// Each cognate is lang/form/translit/gloss; the fields are always present,
+		// though translit and gloss are often empty upstream.
+		const cognates: Cognate[] = (packed ?? '')
+			.split(/\s*\|\s*/)
+			.filter(Boolean)
+			.map(c => {
+				const [lang, form, translit, gloss] = c.split('/')
+				return {
+					lang: lang ?? '',
+					form: form ?? '',
+					translit: translit ?? '',
+					gloss: gloss ?? ''
+				}
+			})
+			.filter(c => c.lang && c.form)
+		if (!root && !cognates.length) continue
+		await push({ lemma, root: root ?? '', cognates })
+	}
+	await flush()
+}
+
+// The proto-form and cognates for a lemma, or undefined if it has neither.
+// Separate from lookup() because coverage differs: a lemma can have a gloss and
+// no etymology, or the reverse.
+export async function cognatesFor(
+	lemma: string
+): Promise<{ root: string; cognates: Cognate[] } | undefined> {
+	const db = await open()
+	try {
+		if (!db.objectStoreNames.contains(COGNATES)) return undefined
+		const store = db.transaction(COGNATES, 'readonly').objectStore(COGNATES)
+		const entry = await promisify<CognateEntry | undefined>(store.get(lemma))
+		return entry && (entry.root || entry.cognates.length)
+			? { root: entry.root, cognates: entry.cognates }
+			: undefined
 	} finally {
 		db.close()
 	}
@@ -180,8 +291,9 @@ async function* lines(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
 export async function clear(): Promise<void> {
 	const db = await open()
 	try {
-		const tx = db.transaction([STORE, META], 'readwrite')
+		const tx = db.transaction([STORE, COGNATES, META], 'readwrite')
 		tx.objectStore(STORE).clear()
+		tx.objectStore(COGNATES).clear()
 		tx.objectStore(META).clear()
 		await new Promise<void>((resolve, reject) => {
 			tx.oncomplete = () => resolve()
@@ -231,6 +343,33 @@ export function wiktionaryHtml(lemma: string, senses: Sense[]): string {
 		`<dl class="wiktionary"><dt>${escape(lemma)}</dt>${dd}</dl>` +
 		'</section>'
 	)
+}
+
+// The proto-form and its cognates, as a block appended under a definition.
+//
+// Built here rather than in a component because the offline path in the service
+// worker needs the same markup, and because the online path has no server to
+// build it: this data lives only in the browser. definition.svelte renders it
+// alongside whichever definition it received.
+export function cognatesHtml(root: string, cognates: Cognate[]): string {
+	const rows = cognates
+		.map(c => {
+			// The transliteration is what makes a Devanagari or Gothic form readable
+			// to someone who does not have the script; both are often absent.
+			const form =
+				escape(c.form) +
+				(c.translit ? ` <span class="tr">(${escape(c.translit)})</span>` : '')
+			const gloss = c.gloss ? ` <span class="gloss">“${escape(c.gloss)}”</span>` : ''
+			return (
+				`<li><span class="cog-lang">${escape(c.lang)}</span>` +
+				`<span class="cog-form">${form}${gloss}</span></li>`
+			)
+		})
+		.join('')
+	// The root leads: it is the reason the forms below it belong on one list.
+	const head = root ? `<p class="cog-root">${escape(root)}</p>` : ''
+	const list = rows ? `<ul class="cognates">${rows}</ul>` : ''
+	return `<div class="cognate-block">${head}${list}</div>`
 }
 
 // Shown when the network is gone and Wiktionary has no entry for this lemma —
