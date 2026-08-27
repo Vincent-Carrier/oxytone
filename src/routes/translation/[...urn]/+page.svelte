@@ -16,6 +16,25 @@
 	// even though the nav hides the link, so it needs saying rather than a blank page.
 	let empty = $derived(data.translation.includes('data-empty'))
 
+	// The tab title, taken from the heading the endpoint emits rather than the DOM,
+	// so it is right in the server-rendered HTML too — which is what a shared link
+	// unfurls and what a search engine indexes.
+	//
+	// Read with a regex rather than DOMParser: this runs during SSR, where there is
+	// no DOM, and it is looking for one known element in markup we generate.
+	//
+	// The heading names the work but not the page ("The Histories", with the book
+	// in the pager below), unlike the read route's, which carries both. So the
+	// author comes along to tell two works apart in a row of tabs.
+	let title = $derived.by(() => {
+		const html = data.translation
+		const text = (re: RegExp) => html.match(re)?.[1]?.trim()
+		const work = text(/<h1[^>]*>([\s\S]*?)<\/h1>/)
+		if (!work) return 'Translation'
+		const author = text(/<p class="author"[^>]*>([\s\S]*?)<\/p>/)
+		return `${[author, work].filter(Boolean).join(', ')} — translation`
+	})
+
 	// Footnotes arrive as markup from the endpoint, so they get one delegated
 	// listener rather than a component each — Herodotus book 1 alone carries 67.
 	//
@@ -65,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>Translation</title>
+	<title>{title}</title>
 </svelte:head>
 
 <div class="flex h-screen flex-col print:h-auto">
