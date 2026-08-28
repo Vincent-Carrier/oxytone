@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Distill the kaikki.org Wiktionary dump into seed/wiktionary-defs.tsv.
+"""Distill the kaikki.org Wiktionary dump into the two tracked seed TSVs:
+seed/wiktionary-defs.tsv (glosses) and seed/wiktionary-cognates.tsv (etymology —
+how a word is formed, the proto-form it descends from, and its cognates).
 
 Only needed to refresh the data — `just seed` reads the tracked TSV, not the
 dump. The upstream .jsonl is marked deprecated and slated for removal (the
@@ -56,6 +58,16 @@ COGNATE_LANGS = GERMANIC | ROMANCE
 ROOT_LANGS = {
     'ine-pro': 'PIE',
     'grk-pro': 'Proto-Hellenic',
+}
+
+# How the word is built out of other Greek words — ἐμποιέω as ἐμ- + ποιέω. It is
+# the half of etymology a reader can act on immediately: it turns an unknown
+# compound into two words they may already know, without any comparative
+# apparatus. Wiktionary spells it with a family of affix templates that differ
+# only in which position they name; all of them render to the same `a + b` shape.
+AFFIX_TEMPLATES = {
+    'af', 'affix', 'compound', 'com', 'prefix', 'pre',
+    'suffix', 'suf', 'confix', 'con',
 }
 
 # How each code is labelled in the sidebar. Anything absent falls back to the
@@ -142,17 +154,44 @@ def entry_rows(entry: dict):
     yield clean(word), clean(pos), ' | '.join(unique)
 
 
-def cognate_row(entry: dict):
-    """Yield (lemma, root, cognates) for one entry, if it has either.
+def affix_expansion(expansion: str) -> str:
+    """Tidy one affix template's rendered text into a formation line.
 
-    Both come from etymology_templates, which wiktextract has already parsed out
-    of the prose — `cog` for a sibling language, `inh`/`der` for the proto-form.
-    Reading those beats parsing etymology_text, which is free-form ("Cognates
-    include Latin … and Old English …").
+    Two defects turn up in the dump. A gloss containing a comma is re-quoted by
+    wiktextract with ASCII quotes inside the curly ones — `“common people",
+    "assembly”` — which reads as broken punctuation; the inner pair becomes a
+    plain comma. And a template naming only one part renders with a trailing
+    `+` and nothing after it, which is not a formation at all.
+    """
+    text = clean(expansion)
+    if not text:
+        return ''
+    text = text.replace('", "', ', ')
+    # A leading or trailing operator means a missing operand.
+    text = text.strip('+ ').strip()
+    # Nothing was joined to anything, so there is no formation to show.
+    if '+' not in text:
+        return ''
+    return text
+
+
+def etymology_row(entry: dict):
+    """Yield (lemma, root, cognates, formation) for one entry, if it has any.
+
+    All three come from etymology_templates, which wiktextract has already
+    parsed out of the prose — `cog` for a sibling language, `inh`/`der` for the
+    proto-form, the affix family for the parts the word is built from. Reading
+    those beats parsing etymology_text, which is free-form ("Cognates include
+    Latin … and Old English …").
 
     Cognates are packed one per `|` group as lang/form/gloss, the same pipe
     convention the definitions file uses, so both are read by the same splitter
     on the other end.
+
+    Formation is taken as the template's own rendered `expansion` rather than
+    rebuilt from its args, because the args hold bare headwords and the
+    transliteration that makes the expansion readable ("ἐμ- (em-)") is applied
+    by Wiktionary's Lua modules, which are not worth reimplementing here.
     """
     if entry.get('pos') in SKIP_POS:
         return
@@ -162,10 +201,19 @@ def cognate_row(entry: dict):
         return
 
     root = ''
+    formation = ''
     cognates = []
     for t in entry.get('etymology_templates') or []:
         args = t.get('args') or {}
         name = t.get('name')
+
+        # The first affix template wins. A handful of entries carry the same one
+        # twice (wiktextract emits it once per sense that shares the etymology),
+        # and a few state one derivation then a competing one; the first is the
+        # one the prose leads with.
+        if name in AFFIX_TEMPLATES and not formation:
+            formation = affix_expansion(t.get('expansion') or '')
+            continue
 
         # The first ancestor named wins: templates run oldest-first, so a word
         # inherited from Proto-Hellenic out of PIE takes the PIE form, which is
@@ -198,18 +246,18 @@ def cognate_row(entry: dict):
         parts = [p.replace('/', '⁄') for p in (lang, form, gloss_)]
         cognates.append('/'.join(parts))
 
-    if not root and not cognates:
+    if not root and not cognates and not formation:
         return
 
     # The same language and form twice is one fact stated twice.
-    yield clean(word), root, ' | '.join(dict.fromkeys(cognates))
+    yield clean(word), root, ' | '.join(dict.fromkeys(cognates)), formation
 
 
 def main() -> int:
     download(CACHE)
 
     rows: list[tuple[str, str, str]] = []
-    cognates: list[tuple[str, str, str]] = []
+    etymologies: list[tuple[str, str, str, str]] = []
     entries = 0
     with gzip.open(CACHE, 'rt', encoding='utf-8') as f:
         for line in f:
@@ -222,7 +270,7 @@ def main() -> int:
                 continue
             entries += 1
             rows.extend(entry_rows(entry))
-            cognates.extend(cognate_row(entry))
+            etymologies.extend(etymology_row(entry))
 
     # Deterministic output so refreshes produce clean diffs. Sorting by lemma
     # then pos also groups each lemma's parts of speech together, which is the
@@ -238,20 +286,30 @@ def main() -> int:
     print(f'{entries} entries in -> {len(rows)} rows ({lemmas} lemmas) -> {OUT}')
 
     # Etymology sits on the entry, not on each sense, so a lemma with several
-    # parts of speech repeats it — keep the first, which is the richest often
-    # enough not to be worth scoring.
-    best: dict[str, tuple[str, str]] = {}
-    for lemma, root, cogs in cognates:
-        if lemma not in best:
-            best[lemma] = (root, cogs)
+    # parts of speech repeats it. The fields are merged independently rather
+    # than by keeping the first entry wholesale: a lemma's noun entry can carry
+    # the formation while its verb entry carries the cognates, and taking one
+    # entry entire would throw the other half away. First non-empty wins per
+    # field, which for a repeated field is the richest often enough not to be
+    # worth scoring.
+    best: dict[str, list[str]] = {}
+    for lemma, root, cogs, formation in etymologies:
+        slot = best.setdefault(lemma, ['', '', ''])
+        for i, value in enumerate((root, cogs, formation)):
+            if value and not slot[i]:
+                slot[i] = value
 
     with COGNATES_OUT.open('w', encoding='utf-8', newline='\n') as f:
-        f.write('lemma\troot\tcognates\n')
+        f.write('lemma\troot\tcognates\tformation\n')
         for lemma in sorted(best):
-            root, cogs = best[lemma]
-            f.write(f'{lemma}\t{root}\t{cogs}\n')
+            root, cogs, formation = best[lemma]
+            f.write(f'{lemma}\t{root}\t{cogs}\t{formation}\n')
 
-    print(f'{len(best)} lemmas with a root or cognates -> {COGNATES_OUT}')
+    formations = sum(1 for v in best.values() if v[2])
+    print(
+        f'{len(best)} lemmas with etymology ({formations} with a formation)'
+        f' -> {COGNATES_OUT}'
+    )
     return 0
 
 

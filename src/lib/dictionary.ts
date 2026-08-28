@@ -13,7 +13,7 @@
 // Bumped when the TSV changes, to re-populate a store built from older data.
 // Not the file's content hash — the URL is fixed (see the wiktionary plugin in
 // vite.config.ts) precisely so the cached copy is invalidated by this instead.
-const VERSION = 5
+const VERSION = 6
 const DB_NAME = 'oxytone'
 const STORE = 'wiktionary'
 const COGNATES = 'cognates'
@@ -29,7 +29,10 @@ type Entry = { lemma: string; senses: Sense[] }
 export type Cognate = { lang: string; form: string; gloss: string }
 // `root` is the proto-form the cognates descend from ("PIE *ḱwṓ “dog”"), which
 // is what makes them a list rather than a pile of foreign words.
-export type Cognates = { root: string; cognates: Cognate[] }
+// `formation` is the word's own parts ("ἐμ- (em-) + ποιέω (poiéō)") — the half of
+// etymology that pays off without any comparative knowledge, since it resolves a
+// strange compound into words the reader may already have.
+export type Cognates = { root: string; cognates: Cognate[]; formation: string }
 type CognateEntry = { lemma: string } & Cognates
 
 // Both stores live in one database so a single `clear` empties everything the
@@ -232,45 +235,45 @@ async function populateCognates(db: IDBDatabase, signal?: AbortSignal) {
 	const { push, flush } = batcher<CognateEntry>(db, COGNATES)
 	let first = true
 	for await (const line of lines(res.body, signal)) {
-		// The header row: lemma \t root \t cognates
+		// The header row: lemma \t root \t cognates \t formation
 		if (first) {
 			first = false
 			if (line.startsWith('lemma\t')) continue
 		}
-		const [lemma, root, packed] = line.split('\t')
+		const [lemma, root, packed, formation] = line.split('\t')
 		if (!lemma) continue
-		// Each cognate is lang/form/translit/gloss; the fields are always present,
-		// though translit and gloss are often empty upstream.
+		// Each cognate is lang/form/gloss; the fields are always present, though
+		// the gloss is often empty upstream.
 		const cognates: Cognate[] = (packed ?? '')
 			.split(/\s*\|\s*/)
 			.filter(Boolean)
 			.map(c => {
-				const [lang, form, translit, gloss] = c.split('/')
-				return {
-					lang: lang ?? '',
-					form: form ?? '',
-					translit: translit ?? '',
-					gloss: gloss ?? ''
-				}
+				const [lang, form, gloss] = c.split('/')
+				return { lang: lang ?? '', form: form ?? '', gloss: gloss ?? '' }
 			})
 			.filter(c => c.lang && c.form)
-		if (!root && !cognates.length) continue
-		await push({ lemma, root: root ?? '', cognates })
+		if (!root && !cognates.length && !formation) continue
+		await push({ lemma, root: root ?? '', cognates, formation: formation ?? '' })
 	}
 	await flush()
 }
 
-// The proto-form and cognates for a lemma, or undefined if it has neither.
-// Separate from lookup() because coverage differs: a lemma can have a gloss and
-// no etymology, or the reverse.
+// The etymology for a lemma — its formation, proto-form, and cognates — or
+// undefined if it has none of the three. Separate from lookup() because coverage
+// differs: a lemma can have a gloss and no etymology, or the reverse. The fields
+// are independent too; most lemmas that have a formation have no cognates.
 export async function cognatesFor(lemma: string): Promise<Cognates | undefined> {
 	const db = await open()
 	try {
 		if (!db.objectStoreNames.contains(COGNATES)) return undefined
 		const store = db.transaction(COGNATES, 'readonly').objectStore(COGNATES)
 		const entry = await promisify<CognateEntry | undefined>(store.get(lemma))
-		return entry && (entry.root || entry.cognates.length)
-			? { root: entry.root, cognates: entry.cognates }
+		if (!entry) return undefined
+		// An older store predates the formation column, so the field can be absent
+		// on a row this build otherwise reads fine.
+		const formation = entry.formation ?? ''
+		return entry.root || entry.cognates.length || formation
+			? { root: entry.root, cognates: entry.cognates, formation }
 			: undefined
 	} finally {
 		db.close()
@@ -358,13 +361,14 @@ export function wiktionaryHtml(lemma: string, senses: Sense[]): string {
 	)
 }
 
-// The cognates for a lemma, as a table appended under its definition.
+// The etymology for a lemma, appended under its definition: how the word is
+// built, then its proto-form and cognates as a table.
 //
 // Built here rather than in a component because the offline path in the service
 // worker needs the same markup, and because the online path has no server to
 // build it: this data lives only in the browser. definition.svelte renders it
 // alongside whichever definition it received.
-export function cognatesHtml({ root, cognates }: Cognates): string {
+export function cognatesHtml({ root, cognates, formation }: Cognates): string {
 	const row = (lang: string, form: string, gloss: string, cls = '') =>
 		`<tr${cls ? ` class="${cls}"` : ''}>` +
 		`<td class="cog-lang">${escape(lang)}</td>` +
@@ -385,7 +389,13 @@ export function cognatesHtml({ root, cognates }: Cognates): string {
 	// the rule out of the table's own box so the spacing either side of it can be
 	// set independently.
 	const body = [...head, ...cognates.map(c => row(c.lang, c.form, c.gloss))].join('')
-	return `<hr class="cognates-rule"><table class="cognates"><tbody>${body}</tbody></table>`
+	// The formation leads, because it is the part a reader can use without
+	// knowing any other language: it names the Greek words this Greek word is
+	// made of. Most lemmas that have one have no cognates at all, so the table is
+	// omitted entirely rather than left as an empty box under it.
+	const parts = formation ? `<p class="formation">${escape(formation)}</p>` : ''
+	const table = body ? `<table class="cognates"><tbody>${body}</tbody></table>` : ''
+	return `<hr class="cognates-rule">${parts}${table}`
 }
 
 // 'PIE *ḱwṓ “dog”' -> ['PIE', 'ḱwṓ', 'dog']. The label is one or two words and

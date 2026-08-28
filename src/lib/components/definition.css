@@ -278,6 +278,20 @@ hr.cognates-rule {
 	@apply mt-8 mb-3 border-0 border-t-1 border-gray-200;
 }
 
+/* How the word is built — "ἐμ- (em-) + ποιέω (poiéō)". Greek at reading size
+   rather than the fine print of the table below, because these are words the
+   reader can go and look up, and it is often the only line in the block. */
+.formation {
+	@apply font-serif text-sm text-gray-800;
+
+	/* A gap only when the cognate table follows it. The external source link is
+	   also a sibling here, so this keys off the table itself rather than
+	   :last-child, which the formation never is. */
+	&:has(+ table.cognates) {
+		@apply mb-3;
+	}
+}
+
 table.cognates {
 	@apply w-full text-left text-xs;
 
