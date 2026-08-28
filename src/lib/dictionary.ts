@@ -361,6 +361,41 @@ export function wiktionaryHtml(lemma: string, senses: Sense[]): string {
 	)
 }
 
+// Wiktionary marks vowel length on its headwords (δῐδᾰ́σκᾰλος), which the corpus
+// does not: 28% of formation parts carry a macron or breve, and leaving them on
+// drops the share that finds an entry from 91% to 65%. Stripped from the text
+// itself rather than only from the lookup, since <ox-ref> looks up what it
+// displays — and the corpus spelling is the one the reader is here to read.
+function unmark(word: string): string {
+	return word
+		.normalize('NFD')
+		.replace(/[\u0304\u0306]/gu, '')
+		.normalize('NFC')
+}
+
+// One formation, as its parts: 'ἐμ- (em-) + ποιέω (poiéō)'. Each part is a
+// headword followed by an optional parenthesis holding its transliteration and
+// gloss, so the headword is everything up to the first '('.
+//
+// Only the headword becomes a link. The transliteration is the same word again
+// for readers who cannot yet read the script, and the gloss is English — neither
+// is a lemma anything could be looked up by.
+function formationHtml(formation: string): string {
+	return formation
+		.split(' + ')
+		.map(part => {
+			const open = part.indexOf('(')
+			const head = (open < 0 ? part : part.slice(0, open)).trim()
+			const rest = open < 0 ? '' : part.slice(open)
+			// A part that is only a parenthetical has no headword to link. A starred
+			// one is a reconstruction, which by definition has no entry to open.
+			if (!head || head.startsWith('*')) return escape(part)
+			const link = `<ox-ref>${escape(unmark(head))}</ox-ref>`
+			return rest ? `${link} <span class="gloss">${escape(rest)}</span>` : link
+		})
+		.join('<span class="plus"> + </span>')
+}
+
 // The etymology for a lemma, appended under its definition: how the word is
 // built, then its proto-form and cognates as a table.
 //
@@ -393,7 +428,7 @@ export function cognatesHtml({ root, cognates, formation }: Cognates): string {
 	// knowing any other language: it names the Greek words this Greek word is
 	// made of. Most lemmas that have one have no cognates at all, so the table is
 	// omitted entirely rather than left as an empty box under it.
-	const parts = formation ? `<p class="formation">${escape(formation)}</p>` : ''
+	const parts = formation ? `<p class="formation">${formationHtml(formation)}</p>` : ''
 	const table = body ? `<table class="cognates"><tbody>${body}</tbody></table>` : ''
 	return `<hr class="cognates-rule">${parts}${table}`
 }
