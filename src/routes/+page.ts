@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types'
-import { basex } from '$lib/api'
+import { basex } from '#lib/api.js'
 
 export const load: PageLoad = async () => {
 	const res = await basex.get('')

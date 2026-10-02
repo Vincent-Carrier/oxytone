@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { lemma } from '$lib/word'
+	import { lemma } from '#lib/word.js'
 	import { page } from '$app/state'
-	import { PUBLIC_BASEX_URL } from '$env/static/public'
-	import Button from '$lib/components/button.svelte'
-	import g from '$lib/global-state.svelte'
+	import { PUBLIC_BASEX_URL } from '$app/env/public'
+	import Button from '#lib/components/button.svelte'
+	import g from '#lib/global-state.svelte.js'
 	import { SvelteURLSearchParams } from 'svelte/reactivity'
 	import StudentIcon from '~icons/heroicons/academic-cap-16-solid'
 	import DownloadIcon from '~icons/heroicons/arrow-down-16-solid'
@@ -30,10 +30,7 @@
 
 <div class="flex items-baseline gap-x-2 max-md:hidden">
 	{#if !g.selecting}
-		<Button onclick={() => (g.selecting = true)}>
-			<StudentIcon />
-			flashcards
-		</Button>
+		<Button onclick={() => (g.selecting = true)}><StudentIcon />flashcards</Button>
 	{:else}
 		<Button onclick={clearSelection} danger>
 			<CancelIcon />

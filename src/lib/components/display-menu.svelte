@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui'
 	import type { Snippet } from 'svelte'
-	import Button from '$lib/components/button.svelte'
-	import g, { analysisChosen } from '$lib/global-state.svelte'
+	import Button from '#lib/components/button.svelte'
+	import g, { analysisChosen } from '#lib/global-state.svelte.js'
 	import DisplayIcon from '~icons/heroicons/adjustments-horizontal-16-solid'
 
 	// These toggles persist across reloads; the write lives next to the state in

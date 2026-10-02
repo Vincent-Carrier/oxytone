@@ -1,6 +1,3 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference lib="webworker" />
-
 // The offline layer. Three jobs, in order of how much they matter:
 //
 // 1. Answer definition lookups from the Wiktionary dictionary in IndexedDB when
@@ -13,12 +10,10 @@
 // definition fallback above all — are app-specific either way, and a generated
 // worker is the one file in src/ nobody could read.
 
-import { build, files, version } from '$service-worker'
-import { lookup, offlineMissHtml, wiktionaryHtml } from '$lib/dictionary'
-
-// `self` is a ServiceWorkerGlobalScope here, but TypeScript types it as Window
-// from the ambient DOM lib. The cast is the standard SvelteKit incantation.
-const sw = self as unknown as ServiceWorkerGlobalScope
+import { version } from '$app/env'
+import { assets, immutable } from '$app/manifest'
+import { self as sw } from '$app/service-worker'
+import { lookup, offlineMissHtml, wiktionaryHtml } from '#lib/dictionary.js'
 
 // Keyed to the build, so a deploy drops the previous shell wholesale.
 const SHELL = `oxytone-shell-${version}`
@@ -46,9 +41,9 @@ const DEFS_MAX_ENTRIES = 200
 // - greek_heroes.webp is 330 KB of home-page decoration, and both sizes of it
 //   are listed. It is not worth failing an install over, and the runtime cache
 //   picks it up on first visit anyway.
-const precache = [...build, ...files].filter(
-	path => !path.endsWith('.woff') && !path.includes('greek_heroes')
-)
+const precache = [...immutable, ...assets]
+	.map(({ path }) => `/${path}`)
+	.filter(path => !path.endsWith('.woff') && !path.includes('greek_heroes'))
 
 sw.addEventListener('install', event => {
 	event.waitUntil(

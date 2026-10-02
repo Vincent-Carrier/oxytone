@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui'
-	import Button from '$lib/components/button.svelte'
-	import { providers, type ProviderId } from '$lib/llm/providers'
-	import settings, { save, selectProvider } from '$lib/llm/settings.svelte'
+	import Button from '#lib/components/button.svelte'
+	import { providers, type ProviderId } from '#lib/llm/providers.js'
+	import settings, { save, selectProvider } from '#lib/llm/settings.svelte.js'
 	import SettingsIcon from '~icons/heroicons/cog-6-tooth-16-solid'
-	import { clear as clearDictionary, populate, status } from '$lib/dictionary'
+	import { clear as clearDictionary, populate, status } from '#lib/dictionary.js'
 
 	const ids = Object.keys(providers) as ProviderId[]
 	let models = $derived(providers[settings.provider].models)

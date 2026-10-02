@@ -3,11 +3,11 @@
 	import FlashcardsButton from './flashcards-button.svelte'
 	import SettingsMenu from './settings-menu.svelte'
 	import Tooltip from './tooltip.svelte'
-	import g from '$lib/global-state.svelte'
-	import { net } from '$lib/online.svelte'
+	import g from '#lib/global-state.svelte.js'
+	import { net } from '#lib/online.svelte.js'
 	import OfflineIcon from '~icons/heroicons/signal-slash-16-solid'
-	import { treebankFor } from '$lib/treebank'
-	import { toggleSmoothBreathing } from '$lib/word'
+	import { treebankFor } from '#lib/treebank.js'
+	import { toggleSmoothBreathing } from '#lib/word.js'
 
 	// `tools` turns off the reading aids, for a page that has no treebank to apply
 	// them to: flashcards builds a deck out of selected words, and the

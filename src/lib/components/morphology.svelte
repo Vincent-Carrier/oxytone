@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { morphology } from '$lib/word'
+	import { morphology } from '#lib/word.js'
 
 	interface Props {
 		word: WordElement

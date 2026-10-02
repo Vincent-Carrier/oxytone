@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types'
-import { basex } from '$lib/api'
+import { basex } from '#lib/api.js'
 
 // Awaited rather than streamed: the treebank *is* the page, so handing the
 // browser a "Loading ..." shell only to fetch it in a second round-trip delays

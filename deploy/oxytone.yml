@@ -307,7 +307,6 @@
           WorkingDirectory={{ web_dir }}
           Environment=PORT=3000
           Environment=HOST=127.0.0.1
-          Environment=ORIGIN=https://{{ oxytone_domain }}
           # build/ contents are synced directly into web_dir, so the entry is
           # index.js here (not build/index.js).
           ExecStart=/usr/bin/node index.js

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { type Snippet } from 'svelte'
-	import Button from '$lib/components/button.svelte'
+	import Button from '#lib/components/button.svelte'
 	import CheckmarkIcon from '~icons/heroicons/check-16-solid'
 	import UncheckedIcon from '~icons/heroicons/minus-16-solid'
-	import g from '$lib/global-state.svelte'
+	import g from '#lib/global-state.svelte.js'
 	import type { Attachment } from 'svelte/attachments'
 	import type { ClassValue } from 'svelte/elements'
 

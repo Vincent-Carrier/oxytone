@@ -282,7 +282,7 @@ export async function cognatesFor(lemma: string): Promise<Cognates | undefined> 
 
 // Splits a byte stream into lines without ever holding more than one chunk plus
 // the current partial line.
-async function* lines(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
+async function* lines(body: ReadableStream<Uint8Array<ArrayBuffer>>, signal?: AbortSignal) {
 	const reader = body.pipeThrough(new TextDecoderStream()).getReader()
 	let buf = ''
 	try {

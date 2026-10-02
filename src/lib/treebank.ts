@@ -1,4 +1,4 @@
-import { headId, sentenceId, wordId } from '$lib/word'
+import { headId, sentenceId, wordId } from '#lib/word.js'
 
 // An index of the words on a page, built once when the treebank mounts.
 //

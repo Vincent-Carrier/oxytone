@@ -1,19 +1,21 @@
 <script lang="ts">
 	import '$/app.css'
-	import '@fontsource-variable/alegreya'
+	import '@fontsource-variable/alegreya/index.css'
 	// Cardo supplies the archaic letters no Alegreya family has a glyph for — see
 	// the font stacks in app.css. Declared by hand rather than imported: Fontsource's
 	// per-subset stylesheets carry no unicode-range, so importing them downloads
 	// 25 KB on every page for glyphs almost none of them contain. Narrowing it to
 	// the Greek block means the browser fetches Cardo only for a page that actually
 	// shows one, which in practice is a handful of LSJ entries.
-	import '@fontsource/alegreya-sans'
-	import '@fontsource/alegreya-sc'
-	import '@fontsource/alegreya-sans-sc'
+	import '@fontsource/alegreya-sans/index.css'
+
+	import '@fontsource/alegreya-sc/index.css'
+	import '@fontsource/alegreya-sans-sc/index.css'
 	import { Tooltip } from 'bits-ui'
-	import LoadingBar from '$lib/components/loading-bar.svelte'
-	import { browser } from '$app/environment'
-	import { populate } from '$lib/dictionary'
+	import LoadingBar from '#lib/components/loading-bar.svelte'
+	import { browser } from '$app/env'
+	import { populate } from '#lib/dictionary.js'
+
 	let { children } = $props()
 
 	// Pull the Wiktionary dictionary down once, so the service worker can answer
@@ -29,11 +31,13 @@
 		// Respect an explicit data-saver preference — this is a megabyte the reader
 		// did not ask for, and everything still works online without it.
 		const conn = (navigator as { connection?: { saveData?: boolean } }).connection
+
 		if (conn?.saveData) return
 
 		const idle = globalThis.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 2000))
 		const abort = new AbortController()
 		const handle = idle(() => populate(abort.signal).catch(() => {}))
+
 		return () => {
 			abort.abort()
 			globalThis.cancelIdleCallback?.(handle as number)

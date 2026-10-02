@@ -1,3 +1,5 @@
+import adapter from '@sveltejs/adapter-node'
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { sveltekit } from '@sveltejs/kit/vite'
 import { defineConfig, type Plugin } from 'vite'
@@ -56,7 +58,25 @@ function wiktionary(): Plugin {
 }
 
 export default defineConfig({
-	plugins: [sveltekit(), Icons({ compiler: 'svelte', scale: 1 }), tailwindcss(), wiktionary()],
+	plugins: [
+		sveltekit({
+			preprocess: vitePreprocess(),
+			// Required for the <svelte:options customElement> declaration in ref.svelte
+			// (ox-ref) to take effect; without it the compiler warns
+			// options_missing_custom_element and the element is never registered.
+			//
+			// Words are deliberately not custom elements: a dictionary entry holds a
+			// handful of cross-references, but a page of Herodotus holds 33,000 words, and
+			// upgrading that many cost half a second before the text could be read.
+			compilerOptions: { customElement: true },
+			adapter: adapter(),
+			alias: { $: 'src' },
+			inlineStyleThreshold: 2048
+		}),
+		Icons({ compiler: 'svelte', scale: 1 }),
+		tailwindcss(),
+		wiktionary()
+	],
 	// Bundle ky into the adapter-node server output so `build/` is fully
 	// self-contained and can run with `node build` without node_modules present
 	// (see deploy/oxytone.yml — the droplet gets no node_modules).

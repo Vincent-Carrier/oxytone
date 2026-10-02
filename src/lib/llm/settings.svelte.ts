@@ -1,4 +1,4 @@
-import { browser } from '$app/environment'
+import { browser } from '$app/env'
 import { isProviderId, providers, type ProviderId } from './providers'
 import type { Settings } from './types'
 
@@ -25,6 +25,7 @@ function load(): Settings {
 	if (!browser) return { ...defaults }
 
 	const raw = localStorage.getItem(KEY)
+
 	if (!raw) return { ...defaults }
 
 	try {

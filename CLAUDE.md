@@ -60,7 +60,7 @@ The route takes everything after the work as the page, so slashed labels work:
 
 - oxfmt: **tabs, single quotes, no semicolons, 100 char width** (`.oxfmtrc.json`).
 - TypeScript strict. Svelte 5 runes only.
-- `$` is aliased to `src/` (see `svelte.config.js`).
+- `$` is aliased to `src/` (the `alias` option of `sveltekit()` in `vite.config.ts`); `src/lib` is imported as `#lib/…` with file extensions, via `imports` in `package.json`.
 - camelCase for vars/functions, PascalCase for components.
 
 ### XQuery: never put `(: … :)` inside an element constructor

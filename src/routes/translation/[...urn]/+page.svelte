@@ -1,7 +1,7 @@
 <script lang="ts">
 	import './translation.css'
 	import type { PageProps } from './$types'
-	import Nav from '$lib/components/nav.svelte'
+	import Nav from '#lib/components/nav.svelte'
 	import BackIcon from '~icons/heroicons/arrow-left-16-solid'
 	import type { Attachment } from 'svelte/attachments'
 

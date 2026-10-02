@@ -1,6 +1,6 @@
 import ky from 'ky'
-import { browser } from '$app/environment'
-import { PUBLIC_BASEX_URL } from '$env/static/public'
+import { browser } from '$app/env'
+import { PUBLIC_BASEX_URL } from '$app/env/public'
 
 // Universal `load` functions run in both the browser and the server, so this base
 // URL has to work in both places.

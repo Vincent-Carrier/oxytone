@@ -1,13 +1,14 @@
 <script lang="ts">
-	import { browser } from '$app/environment'
-	import { basex } from '$lib/api'
-	import '$lib/components/ref.svelte'
+	import { browser } from '$app/env'
+	import { basex } from '#lib/api.js'
+	import '#lib/components/ref.svelte'
 	import ky from 'ky'
 	import ExternalIcon from '~icons/heroicons/arrow-top-right-on-square-16-solid'
-	import { cognatesFor, cognatesHtml } from '$lib/dictionary'
+	import { cognatesFor, cognatesHtml } from '#lib/dictionary.js'
 	import './definition.css'
 
 	type Props = { lemma: string }
+
 	let { lemma }: Props = $props()
 
 	// Cognates come from the offline dictionary rather than the server, so this is

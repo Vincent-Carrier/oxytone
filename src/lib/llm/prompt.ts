@@ -1,5 +1,5 @@
 import type { ChatMessage } from './providers'
-import type { SelectionContext } from '$lib/selection'
+import type { SelectionContext } from '#lib/selection.js'
 
 // Only the surface Greek is sent. Morphology, lemmas and dependency relations
 // are deliberately withheld even though the treebank carries them: supplying a

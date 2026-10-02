@@ -1,8 +1,8 @@
 import { maxBy, minBy } from 'lodash-es'
-import ClassMap from '$lib/class-map'
-import g from '$lib/global-state.svelte'
-import { dependencies, directDependencies, treebankFor, type Treebank } from '$lib/treebank'
-import { pos, relation, wordCase, wordId } from '$lib/word'
+import ClassMap from '#lib/class-map.js'
+import g from '#lib/global-state.svelte.js'
+import { dependencies, directDependencies, treebankFor, type Treebank } from '#lib/treebank.js'
+import { pos, relation, wordCase, wordId } from '#lib/word.js'
 
 // Selecting a word: the definition panel, the flashcard deck, and the analysis
 // markings painted onto the words around it.

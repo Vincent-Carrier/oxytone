@@ -1,6 +1,6 @@
-import g from '$lib/global-state.svelte'
-import { treebankFor } from '$lib/treebank'
-import { form as originalForm, sentenceId } from '$lib/word'
+import g from '#lib/global-state.svelte.js'
+import { treebankFor } from '#lib/treebank.js'
+import { form as originalForm, sentenceId } from '#lib/word.js'
 
 export type SelectionContext = {
 	// The Greek the reader actually selected, snapped out to whole words.
