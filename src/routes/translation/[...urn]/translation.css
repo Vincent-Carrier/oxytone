@@ -43,6 +43,15 @@
 		& .translator {
 			@apply mt-1 text-sm text-gray-600 normal-case;
 		}
+
+		/* Scan links are host names, cased as the hosts write them. */
+		& .scans {
+			@apply mt-1 text-sm text-gray-600 normal-case print:hidden;
+
+			& a {
+				@apply text-blue-600 hover:underline;
+			}
+		}
 	}
 
 	/* Step to the next or previous page, above the text and again below it, the

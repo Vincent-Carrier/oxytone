@@ -99,3 +99,49 @@ declare function t:edition($work as xs:string, $edition as xs:string?) as docume
     $docs[replace(db:path(.), '^.*/(.*)\.xml$', '$1') = head(t:editions($work))?edition]
   )[1]
 };
+
+(: Links to scans of the printed volumes a translation was keyed from, which hold
+   what Perseus left out: the introduction, appendices and maps that the footnotes
+   send the reader to ("See Introd. p. vii"). Only the body was encoded — one
+   edition in 770 has a <front> — so these are the only way to reach them.
+
+   761 editions link at least one scan, nearly all on the Internet Archive or
+   HathiTrust. The link text varies ("The Hathi Trust", "Hathi Trust",
+   "HathiTrust") and is not worth showing as written, so the label comes from the
+   host. The World English Bible's ebible.org link is the source text itself
+   rather than a scan, and is left out with anything else unrecognized.
+
+   The volume comes from @n, which is free text — "Vol. 3", "vol_3", "V1",
+   "v1_8" — and whose first number is the volume in every form it takes. Six
+   editions with several scans leave it off, keeping the volume in an XML comment
+   or a <note> beside each, always in order; those are numbered by position. That
+   counts the volumes of this work rather than of the series — Shorey's Republic
+   is vols. 1–2 here though the Loeb Plato numbers them 5–6. :)
+declare function t:scans($header as element()) as map(*)* {
+  let $refs :=
+    for $ref in $header//*:sourceDesc//*:ref[normalize-space(@target) ne '']
+    let $href := $ref/@target
+      => normalize-space()
+      => replace('^http:', 'https:')
+      (: tlg0543's HathiTrust links read "pt?xml:idmdp.…", which HathiTrust
+         rejects: an `id=` mangled into an xml:id somewhere upstream. :)
+      => replace('\?xml:id', '?id=')
+    let $host :=
+      if (contains($href, 'archive.org/')) then 'Internet Archive'
+      else if (contains($href, 'hathitrust.org/') or contains($href, 'hdl.handle.net/2027/'))
+      then 'HathiTrust'
+      else if (contains($href, 'books.google.')) then 'Google Books'
+      else ()
+    where exists($host)
+    return { 'host': $host, 'href': $href, 'n': analyze-string($ref/@n, '\d+')//*:match[1] ! string() }
+  for $scan at $i in $refs
+  let $unnumbered := $refs[?host eq $scan?host][empty(?n)]
+  let $volume :=
+    if (exists($scan?n)) then $scan?n
+    else if (count($unnumbered) gt 1) then string(index-of($unnumbered ! ?href, $scan?href)[1])
+    else ()
+  return {
+    'label': $scan?host || (if (exists($volume)) then `, vol. {$volume}` else ''),
+    'href': $scan?href
+  }
+};

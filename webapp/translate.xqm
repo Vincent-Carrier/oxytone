@@ -173,6 +173,19 @@ declare
             <p class="translator">{
               'translated by ' || $translator || (if ($date ne '') then ` ({$date})` else '')
             }</p>
+        (: The printed volumes, for the introduction and appendices the notes cite
+           but Perseus never encoded. A new tab, since the scan is a detour from
+           the page being read rather than a place to continue from. :)
+        let $scans := t:scans($header)
+        let $printed :=
+          if (exists($scans)) then
+            <p class="scans">print edition: {
+              for $scan at $i in $scans
+              return (
+                if ($i gt 1) then ' · ' else (),
+                <a href="{$scan?href}" target="_blank" rel="noopener">{$scan?label}</a>
+              )
+            }</p>
         (: The same step-through the Greek side has. Built here rather than shared
            with read.xqm because that one renders through the stylesheet and this
            one returns markup directly, but both read p:neighbours, so the order
@@ -205,6 +218,7 @@ declare
               <h1>{normalize-space(string(($tei//*:titleStmt/*:title)[1]))}</h1>
               <p class="author">{normalize-space(string(($tei//*:titleStmt/*:author)[1]))}</p>
               {$credit}
+              {$printed}
             </hgroup>,
             $steps,
             <main class="body" lang="en">{
