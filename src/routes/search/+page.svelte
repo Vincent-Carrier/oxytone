@@ -208,6 +208,7 @@
 				<label class="font-sans-sc flex items-baseline gap-x-2 lowercase">
 					<input
 						type="checkbox"
+						class="translate-y-[2px]"
 						name="manual"
 						value="true"
 						checked={data.params.manual === 'true'} />
