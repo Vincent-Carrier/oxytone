@@ -39,6 +39,7 @@
 		'font-sans-sc border-b border-gray-300 bg-gray-50 text-sm'
 	]}>
 	<a href="/" class="text-gray-800">oxytone</a>
+	<a href="/search" class="text-blue-700">search</a>
 	<div class="grow"></div>
 	{#if !net.online}
 		<!-- Says why definitions may be thinner than usual, before the reader clicks

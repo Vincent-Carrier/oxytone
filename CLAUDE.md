@@ -50,6 +50,10 @@ fastest way to check server output — much cheaper than driving a browser:
   oldest wins. `repo/translations.xqm` reads translator and date out of the TEI
   headers, and the read page lists them above its page list.
 - `/define/lsj/{lemma}` — dictionary fragment. `/flashcards?author=&work=&w=` — Anki CSV.
+- `/search?h.{field}=&d.{field}=&scope=&manual=&page=` — corpus search JSON over the
+  `syntax` DB (`just syntax`; see [docs/architecture.md](docs/architecture.md#search-webappsearchxqm)).
+  Percent-encode Greek (`curl -G --data-urlencode 'h.lemma=λέγω'`): Caddy answers raw
+  UTF-8 in a URL with a bare 400.
 
 Page labels are usually numbers, but not always (`praef`, `priora`, `17/18`).
 The route takes everything after the work as the page, so slashed labels work:

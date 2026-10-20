@@ -79,6 +79,35 @@ with Anki's `#`-directives (`#notetype:Basic`, `#deck:Greek Vocabulary`,
 `#tags column`, …), returned as a downloadable `greek-flashcards.csv`. Imports
 into Anki as Basic notes tagged `author-… work-…`. No Python involved.
 
+## Search (`webapp/search.xqm`)
+
+`/search` (`src/routes/search/`) finds a head word, optionally with one direct
+dependant, by lemma, relation and morphology, over the nested trees of the
+`syntax` DB (see [data-pipeline.md](data-pipeline.md)). The form submits by
+navigating, so a search is its URL: `h.{field}` constrains the head, `d.{field}`
+the dependant, and a bare `d` asks for a dependant with no constraints. `scope`
+narrows to an author (`tlg0012`) or a work (`tlg0012/tlg001`); `manual=true` keeps
+manually annotated sentences only. `GET /search/vocabulary` supplies the fields,
+their values and the works, so the form's options come from `repo/postag.xqm`
+rather than a copy of it.
+
+Every parameter is checked against that vocabulary, and the comparisons are written
+out in XQuery: nothing typed is evaluated. Lemmas are NFC-normalized on the way in,
+as `repo/syntax.xqm` stores them. A relation matches its suffixed variants (`OBJ`
+finds `OBJ_CO`).
+
+Unscoped searches read candidates from the attribute index on the one constraint
+whose value the index counts least often, and check the rest per candidate. They
+stop at 10,000 hits, reported as "10,000+", which keeps a common search under a
+second — but only while every step stays lazy. The comment on `s:candidates` lists
+the five constructs that silently read every match instead; any one of them turned
+0.5 s into 4–13 s. A rare combination of common values (an article with an
+indicative dependant) still reads the whole candidate list: 3–7 s.
+
+Each hit is its sentence in reading order with the head and dependants marked, and
+links to `/read` at the page the work's pager puts the sentence on (`p:book-list`,
+else the division `seed/divisions.xq` chose), anchored on its finest citation.
+
 ## Deploy
 
 `just build` pulls, runs `pnpm build`, and restarts `paroxytone.target`
