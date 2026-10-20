@@ -10,6 +10,8 @@
 	import Tooltip from '#lib/components/tooltip.svelte'
 	import InfoIcon from '~icons/heroicons/information-circle-16-solid'
 	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
+	import SpinnerIcon from '~icons/heroicons/arrow-path-16-solid'
+	import { navigating } from '$app/state'
 
 	let { data }: PageProps = $props()
 
@@ -98,6 +100,10 @@
 		let path = h.page ? `${h.work}/${h.page}` : h.work
 		return `/read/${path}${h.cite ? `#${h.cite}` : ''}`
 	}
+
+	// A search or a page of results being loaded: either is a navigation to this
+	// route, and the results it replaces would otherwise sit there looking current.
+	let searching = $derived(navigating.to?.url.pathname === '/search')
 
 	let page = $derived(Number(data.params.page ?? 1))
 	let pages = $derived(data.results ? Math.ceil(data.results.total / data.results.pageSize) : 0)
@@ -242,7 +248,12 @@
 		</div>
 	</form>
 
-	{#if data.error}
+	{#if searching}
+		<p class="font-sans-sc mt-8 flex items-center gap-x-2 text-sm text-gray-600 lowercase">
+			<SpinnerIcon class="animate-spin" />
+			searching
+		</p>
+	{:else if data.error}
 		<p class="mt-8 text-red-700">{data.error}</p>
 	{:else if data.results}
 		{@const r = data.results}
@@ -268,8 +279,8 @@
 					<p lang="grc" class="mt-1">
 						{#each h.words as w, j (j)}<span
 								class={[
-									w.mark === 'head' && 'font-bold text-blue-800',
-									w.mark === 'dep' && 'text-blue-700 underline decoration-2'
+									w.mark === 'head' && 'font-bold',
+									w.mark === 'dep' && 'underline decoration-2'
 								]}>{w.form}</span
 							>{w.space ? ' ' : ''}{/each}
 					</p>
