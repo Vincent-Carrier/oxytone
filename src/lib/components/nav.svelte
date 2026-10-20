@@ -3,6 +3,8 @@
 	import FlashcardsButton from './flashcards-button.svelte'
 	import SettingsMenu from './settings-menu.svelte'
 	import Tooltip from './tooltip.svelte'
+	import Button from './button.svelte'
+	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
 	import g from '#lib/global-state.svelte.js'
 	import { net } from '#lib/online.svelte.js'
 	import OfflineIcon from '~icons/heroicons/signal-slash-16-solid'
@@ -47,7 +49,6 @@
 		'font-sans-sc border-b border-gray-300 bg-gray-50 text-sm'
 	]}>
 	<a href="/" class="text-gray-800">oxytone</a>
-	<a href="/search" class="text-blue-700">search</a>
 	<div class="grow"></div>
 	{#if !net.online}
 		<!-- Says why definitions may be thinner than usual, before the reader clicks
@@ -68,6 +69,10 @@
 			{/snippet}
 		</Tooltip>
 	{/if}
+	<Button href="/search">
+		<SearchIcon />
+		<span class="max-sm:sr-only">search</span>
+	</Button>
 	{#if tools}
 		<Tooltip>
 			<!-- FlashcardsButton renders buttons of its own, so the tooltip anchors to a
