@@ -110,7 +110,7 @@
 	in its legend, which is why the checkbox that enables it can live there. -->
 	<fieldset
 		disabled={side === 'd' && !withDependant}
-		class="card grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3">
+		class="card flex min-w-0 flex-col gap-y-1 p-3">
 		<legend class="font-sans-sc px-1 lowercase">
 			{#if side === 'd'}
 				<label class="flex items-baseline gap-x-2">
@@ -132,29 +132,35 @@
 
 {#snippet field(side: 'h' | 'd', f: Field)}
 	{@const name = `${side}.${f.name}`}
-	<label for={name} class="font-sans-sc text-right text-sm text-gray-600 lowercase">
-		{labels[f.name] ?? f.name}
-	</label>
-	{#if f.values.length}
-		<select
-			id={name}
-			{name}
-			value={data.params[name] ?? ''}
-			class="w-full disabled:text-gray-400">
-			<option value=""></option>
-			{#each f.values as v (v)}
-				<option value={v}>{v}</option>
-			{/each}
-		</select>
-	{:else}
-		<Autocomplete
-			id={name}
-			{name}
-			text={data.params[name] ?? ''}
-			lang="grc"
-			suggest={lemmas}
-			class="w-full" />
-	{/if}
+	<!-- A fixed label width, wide enough for "part of speech", lines the fields
+	up in a column across the rows. -->
+	<div class="flex items-baseline gap-x-3">
+		<label
+			for={name}
+			class="font-sans-sc w-32 shrink-0 text-right text-sm text-gray-600 lowercase">
+			{labels[f.name] ?? f.name}
+		</label>
+		{#if f.values.length}
+			<select
+				id={name}
+				{name}
+				value={data.params[name] ?? ''}
+				class="w-full min-w-0 disabled:text-gray-400">
+				<option value=""></option>
+				{#each f.values as v (v)}
+					<option value={v}>{v}</option>
+				{/each}
+			</select>
+		{:else}
+			<Autocomplete
+				id={name}
+				{name}
+				text={data.params[name] ?? ''}
+				lang="grc"
+				suggest={lemmas}
+				class="w-full min-w-0" />
+		{/if}
+	</div>
 {/snippet}
 
 <svelte:head>
