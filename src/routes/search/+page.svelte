@@ -166,36 +166,11 @@
 		</div>
 
 		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-			<div class="flex items-baseline gap-x-1">
-				<label class="font-sans-sc flex items-baseline gap-x-2 lowercase">
-					<input
-						type="checkbox"
-						name="manual"
-						value="true"
-						checked={data.params.manual === 'true'} />
-					manually annotated only
-				</label>
-				<!-- Beside the label rather than in it: the trigger is a button, and a click
-				on it would otherwise also toggle the checkbox. -->
-				<Tooltip class="w-72">
-					<InfoIcon class="translate-y-[2px] text-gray-500" />
-					<span class="sr-only">about manual annotation</span>
-					{#snippet tooltip()}
-						<p>
-							Only search sentences whose syntax and morphology were annotated by
-							hand: about 78,000 sentences, or 7% of the corpus. The rest was parsed
-							automatically, which is far less reliable — especially in long, complex
-							sentences.
-						</p>
-					{/snippet}
-				</Tooltip>
-			</div>
 			<input type="hidden" name="scope" value={scope} />
 			<label class="flex items-baseline gap-x-2">
 				<span class="font-sans-sc lowercase">author</span>
 				<Autocomplete
 					text={authorName(author)}
-					placeholder="any"
 					suggest={authorSuggestions}
 					bind:value={
 						() => author,
@@ -209,7 +184,6 @@
 				<span class="font-sans-sc lowercase">work</span>
 				<Autocomplete
 					text={workTitle(work)}
-					placeholder="any"
 					suggest={workSuggestions}
 					bind:value={
 						() => work,
@@ -219,6 +193,34 @@
 						}
 					} />
 			</label>
+		</div>
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+			<!-- Centred rather than baseline-aligned: the tooltip's trigger holds only an
+			icon, so its baseline is the icon's bottom edge, which lifts it above the text. -->
+			<div class="flex items-center gap-x-1">
+				<label class="font-sans-sc flex items-baseline gap-x-2 lowercase">
+					<input
+						type="checkbox"
+						name="manual"
+						value="true"
+						checked={data.params.manual === 'true'} />
+					manually annotated only
+				</label>
+				<!-- Beside the label rather than in it: the trigger is a button, and a click
+				on it would otherwise also toggle the checkbox. -->
+				<Tooltip class="w-72">
+					<InfoIcon class="text-gray-500" />
+					<span class="sr-only">about manual annotation</span>
+					{#snippet tooltip()}
+						<p>
+							Only search sentences whose syntax and morphology were annotated by
+							hand: about 78,000 sentences, or 7% of the corpus. The rest was parsed
+							automatically, which is far less reliable — especially in long, complex
+							sentences.
+						</p>
+					{/snippet}
+				</Tooltip>
+			</div>
 			<Button type="submit" class="ml-auto">search</Button>
 		</div>
 	</form>
