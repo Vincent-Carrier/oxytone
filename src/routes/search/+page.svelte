@@ -9,6 +9,7 @@
 	import { basex } from '#lib/api.js'
 	import Tooltip from '#lib/components/tooltip.svelte'
 	import InfoIcon from '~icons/heroicons/information-circle-16-solid'
+	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
 
 	let { data }: PageProps = $props()
 
@@ -221,7 +222,10 @@
 					{/snippet}
 				</Tooltip>
 			</div>
-			<Button type="submit" class="ml-auto">search</Button>
+			<Button type="submit" class="ml-auto border border-blue-700 px-2">
+				<SearchIcon />
+				search
+			</Button>
 		</div>
 	</form>
 
