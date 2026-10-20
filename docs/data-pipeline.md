@@ -83,6 +83,17 @@ database with specific indexing options:
   work. Runs after `index` for the same reason `divisions` does.
 - **`pagers`** — stores the hand-curated per-work book lists that
   `p:curated-pager` reads, under `books/` keys (`seed/pagers.xq`).
+- **`syntax`** — not part of `just seed`; built by `just syntax` after `glaux`.
+  The treebank as nested dependency trees (`repo/syntax.xqm`, `seed/syntax.xq`):
+  each `<w>` contains its dependants, so a syntactic search is a path —
+  `//w[@lemma = 'λέγω'][w[@mood = 'inf.'][w[@relation = 'SBJ'][@case = 'acc.']]]`
+  — rather than a join on `@head`. Each `<w>` keeps `id`, `form`, `relation`,
+  an NFC `lemma`, the expanded morphology, and `n`, its 1-based position in the
+  sentence, since nesting loses reading order. Citation attributes (`line`,
+  `div_*`, `speaker`) move to the `<sentence>`, taken from its first word.
+  Words no `head="0"` root reaches — 13 point at themselves, others sit on
+  cycles left by the parser — become extra roots of their sentence, so every
+  word appears exactly once. Takes about 10 minutes and 3.6 GB.
 - **`normalized`** — starts empty; a **write-through cache** of rendered pages.
   `seed/normalize.xq` warms it offline; `webapp/read.xqm` fills it lazily. It
   holds the _rendered_ `#tb-content` markup, not the `<treebank>` tree it came

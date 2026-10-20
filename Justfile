@@ -34,6 +34,26 @@ glaux:
   basex -O MAXCATS=10000 -O ATTRINCLUDE=id,head,form,lemma,relation,speaker,div_chapter,div_section,analysis \
         -c "CREATE DB glaux glaux/"
 
+# The treebank as nested dependency trees, for corpus search (repo/syntax.xqm).
+# Reads glaux, so it has to run after it. Indexed on what a search filters by;
+# there is no text to index, since every value lives in an attribute.
+#
+# INTPARSE: the JDK's parser refuses elements nested more than 100 deep, and
+# machine-parsed sentences reach 139 — long chains of coordinated clauses, each
+# hanging off the last.
+[group('db')]
+[doc('Build the syntax DB of nested dependency trees')]
+syntax:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  # 2.4 GB of XML: staged here rather than in /tmp, which is often RAM-backed.
+  dir=$(mktemp -d -p . syntax.XXXXXX)
+  trap 'rm -rf "$dir"' EXIT
+  basex -b dir="$dir" seed/syntax.xq
+  basex -O INTPARSE=true -O TEXTINDEX=false \
+        -O ATTRINCLUDE=lemma,form,relation,pos,person,number,tense,mood,voice,gender,case,degree,animacy,analysis \
+        -c "CREATE DB syntax $dir"
+
 # Homer only. m:merge is the sole reader of this DB, and it switches on
 # 'tlg0012', so the other 88 authors in tei/ were 98% of the database (216 MB ->
 # 5 MB) and were never queried. Speaker labels for the tragedians and Plato come

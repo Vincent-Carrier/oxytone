@@ -57,5 +57,8 @@ glaux/
 # Machine-local Claude notes
 CLAUDE.local.md
 
+# Staging for `just syntax`, left behind if it is killed
+/syntax.*/
+
 # Analysis output (seed/complexity.xq)
 out/
