@@ -110,7 +110,7 @@
 	in its legend, which is why the checkbox that enables it can live there. -->
 	<fieldset
 		disabled={side === 'd' && !withDependant}
-		class="card grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3">
+		class="card grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3">
 		<legend class="font-sans-sc px-1 lowercase">
 			{#if side === 'd'}
 				<label class="flex items-baseline gap-x-2">
@@ -140,28 +140,34 @@
 			id={name}
 			{name}
 			value={data.params[name] ?? ''}
-			class="w-48 disabled:text-gray-400">
-			<option value="">any</option>
+			class="w-full disabled:text-gray-400">
+			<option value=""></option>
 			{#each f.values as v (v)}
 				<option value={v}>{v}</option>
 			{/each}
 		</select>
 	{:else}
-		<Autocomplete id={name} {name} text={data.params[name] ?? ''} lang="grc" suggest={lemmas} />
+		<Autocomplete
+			id={name}
+			{name}
+			text={data.params[name] ?? ''}
+			lang="grc"
+			suggest={lemmas}
+			class="w-full" />
 	{/if}
 {/snippet}
 
 <svelte:head>
-	<title>Search — Oxytone</title>
+	<title>Corpus Search — Oxytone</title>
 </svelte:head>
 
 <Nav tools={false} centered />
 
 <main class="mx-auto mt-6 mb-12 max-w-4xl px-4 sm:px-8">
-	<h1 class="font-sc mb-4 text-3xl">Search</h1>
+	<h1 class="font-sc mb-4 text-3xl">Corpus Search</h1>
 
 	<form onsubmit={submit} class="flex flex-col gap-4">
-		<div class="flex flex-wrap items-start gap-4">
+		<div class="grid items-start gap-4 sm:grid-cols-2">
 			{@render word('h')}
 			{@render word('d')}
 		</div>

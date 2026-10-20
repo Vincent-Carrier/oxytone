@@ -69,8 +69,10 @@ search the whole corpus. -->
 		oninput={onInput}
 		onfocus={(ev: FocusEvent) => update((ev.currentTarget as HTMLInputElement).value)}
 		class={[
-			'w-48 border-b border-gray-400 bg-transparent disabled:border-gray-200 disabled:text-gray-400',
-			klass
+			'border-b border-gray-400 bg-transparent px-1 disabled:border-gray-200 disabled:text-gray-400',
+			// A width of its own only when the caller gives none: two width classes
+			// would leave the winner to the order Tailwind emits them in.
+			klass ?? 'w-48'
 		]} />
 	<Combobox.Portal>
 		<Combobox.Content
