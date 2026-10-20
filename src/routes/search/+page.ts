@@ -2,7 +2,7 @@ import type { PageLoad } from './$types'
 import { HTTPError } from 'ky'
 import { basex } from '#lib/api.js'
 
-export type Field = { name: string; values: string[] }
+export type Field = { name: string; values: { value: string; label: string }[] }
 export type Work = { work: string; author: string; title: string }
 export type Vocabulary = { fields: Field[]; works: Work[] }
 

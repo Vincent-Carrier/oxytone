@@ -153,8 +153,8 @@
 				value={data.params[name] ?? ''}
 				class="w-full min-w-0 disabled:text-gray-400">
 				<option value=""></option>
-				{#each f.values as v (v)}
-					<option value={v}>{v}</option>
+				{#each f.values as v (v.value)}
+					<option value={v.value}>{v.label}</option>
 				{/each}
 			</select>
 		{:else}

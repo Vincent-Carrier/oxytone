@@ -24,10 +24,40 @@ declare variable $s:relations := (
 
 (: Each searchable field and its vocabulary, in the order the form shows them. An
    empty vocabulary means free text. :)
+(: What the form shows for each value. The values themselves are what the
+   `syntax` DB stores — abbreviated by repo/postag.xqm, and the AGLDT's own codes
+   for relations — so they stay the parameters, and only the labels are spelled
+   out. :)
+declare variable $s:labels := {
+  'PRED': 'predicate', 'SBJ': 'subject', 'OBJ': 'object', 'ATR': 'attribute',
+  'ADV': 'adverbial', 'PNOM': 'predicate nominal', 'OCOMP': 'object complement',
+  'APOS': 'apposition', 'ExD': 'external dependency', 'ATV': 'complement',
+  'AtvV': 'verbal complement', 'COORD': 'coordinator', 'AuxP': 'preposition',
+  'AuxC': 'subordinator', 'AuxY': 'sentence adverbial', 'AuxZ': 'emphasizing particle',
+  'AuxX': 'comma', 'AuxK': 'final punctuation', 'AuxG': 'bracketing punctuation',
+  'MWE': 'multi-word expression', 'GAP': 'gap', 'UNLINKED': 'unlinked',
+  'adj.': 'adjective', 'adv.': 'adverb', 'conj.': 'conjunction', 'prep.': 'preposition',
+  'interj.': 'interjection', 'punct.': 'punctuation',
+  '1st': 'first', '2nd': 'second', '3rd': 'third',
+  'sg.': 'singular', 'pl.': 'plural',
+  'pres.': 'present', 'imperf.': 'imperfect', 'perf.': 'perfect', 'pluperf.': 'pluperfect',
+  'fut.-perf.': 'future perfect', 'fut.': 'future', 'aor.': 'aorist',
+  'ind.': 'indicative', 'subj.': 'subjunctive', 'opt.': 'optative', 'inf.': 'infinitive',
+  'partcpl.': 'participle',
+  'act.': 'active', 'pass.': 'passive', 'mid.': 'middle', 'm.-p.': 'middle-passive',
+  'masc.': 'masculine', 'neut.': 'neuter', 'fem.': 'feminine',
+  'nom.': 'nominative', 'acc.': 'accusative', 'dat.': 'dative', 'gen.': 'genitive',
+  'voc.': 'vocative', 'loc.': 'locative'
+};
+
+declare function s:options($values as xs:string*) as array(*) {
+  array { $values ! { 'value': ., 'label': $s:labels(.) otherwise . } }
+};
+
 declare variable $s:fields as map(*)* := (
   { 'name': 'lemma', 'values': [] },
-  { 'name': 'relation', 'values': array { $s:relations } },
-  $pt:positions ! { 'name': ?name, 'values': array { ?codes?* } }
+  { 'name': 'relation', 'values': s:options($s:relations) },
+  $pt:positions ! { 'name': ?name, 'values': s:options(?codes?*) }
 );
 
 declare variable $s:page-size := 50;
@@ -194,7 +224,7 @@ declare function s:constraints($prefix as xs:string) as map(*) {
     let $spec := $s:fields[?name = $field]
     return
       if (empty($spec)) then web:error(400, 'Unknown field: ' || $name)
-      else if (array:size($spec?values) > 0 and not($value = $spec?values?*))
+      else if (array:size($spec?values) > 0 and not($value = $spec?values?*?value))
         then web:error(400, 'Unknown value for ' || $name || ': ' || $value)
       else if (string-length($value) > 64) then web:error(400, 'Value too long: ' || $name)
       else map:entry($field, if ($field = 'lemma') then s:lemma($value) else $value)
