@@ -7,6 +7,8 @@
 	import Button from '#lib/components/button.svelte'
 	import Autocomplete, { type Suggestion } from '#lib/components/autocomplete.svelte'
 	import { basex } from '#lib/api.js'
+	import Tooltip from '#lib/components/tooltip.svelte'
+	import InfoIcon from '~icons/heroicons/information-circle-16-solid'
 
 	let { data }: PageProps = $props()
 
@@ -137,7 +139,7 @@
 			id={name}
 			{name}
 			value={data.params[name] ?? ''}
-			class="w-max disabled:text-gray-400">
+			class="w-48 disabled:text-gray-400">
 			<option value="">any</option>
 			{#each f.values as v (v)}
 				<option value={v}>{v}</option>
@@ -164,17 +166,33 @@
 		</div>
 
 		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-			<label class="flex items-baseline gap-x-2">
-				<input
-					type="checkbox"
-					name="manual"
-					value="true"
-					checked={data.params.manual === 'true'} />
-				manually annotated only
-			</label>
+			<div class="flex items-baseline gap-x-1">
+				<label class="font-sans-sc flex items-baseline gap-x-2 lowercase">
+					<input
+						type="checkbox"
+						name="manual"
+						value="true"
+						checked={data.params.manual === 'true'} />
+					manually annotated only
+				</label>
+				<!-- Beside the label rather than in it: the trigger is a button, and a click
+				on it would otherwise also toggle the checkbox. -->
+				<Tooltip class="w-72">
+					<InfoIcon class="translate-y-[2px] text-gray-500" />
+					<span class="sr-only">about manual annotation</span>
+					{#snippet tooltip()}
+						<p>
+							Only search sentences whose syntax and morphology were annotated by
+							hand: about 78,000 sentences, or 7% of the corpus. The rest was parsed
+							automatically, which is far less reliable — especially in long, complex
+							sentences.
+						</p>
+					{/snippet}
+				</Tooltip>
+			</div>
 			<input type="hidden" name="scope" value={scope} />
 			<label class="flex items-baseline gap-x-2">
-				author
+				<span class="font-sans-sc lowercase">author</span>
 				<Autocomplete
 					text={authorName(author)}
 					placeholder="any"
@@ -188,7 +206,7 @@
 					} />
 			</label>
 			<label class="flex items-baseline gap-x-2">
-				work
+				<span class="font-sans-sc lowercase">work</span>
 				<Autocomplete
 					text={workTitle(work)}
 					placeholder="any"
