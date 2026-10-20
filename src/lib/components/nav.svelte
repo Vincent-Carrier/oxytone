@@ -20,8 +20,7 @@
 	//
 	// `centered` lines the bar's contents up with a page laid out as a centred
 	// `max-w-4xl px-4 sm:px-8` column, such as search, instead of with the reading
-	// margin. Past 56rem the column's edge is half the leftover width plus its 2rem
-	// padding, which is what the max() reproduces.
+	// margin, by laying them out in the same box.
 	let { tools = true, centered = false }: { tools?: boolean; centered?: boolean } = $props()
 
 	function toggleSmoothBreathings(val: boolean) {
@@ -34,65 +33,69 @@
 	$effect(() => toggleSmoothBreathings(g.smoothBreathings))
 </script>
 
+<!-- The bar spans the window; its contents are laid out in the div inside, so a
+centred page can confine them to its own column. -->
 <nav
-	class={[
-		'sticky top-0 z-50 flex items-baseline gap-x-2 py-1 print:hidden',
-		centered
-			? 'px-4 sm:px-[max(2rem,calc((100%-56rem)/2+2rem))]'
-			: 'pr-4 pl-[var(--padded-margin-w)]',
-		// On mobile the button labels go sr-only, which breaks both axes of the
-		// desktop layout: baseline alignment centres the icons on a text baseline
-		// that is no longer there (leaving them riding high in the bar), and gap-x-2
-		// between bare icons reads as half the edge padding, bunching them together.
-		// Centre them and match the gap to the padding so the spacing is even.
-		'max-sm:items-center max-sm:gap-x-4',
-		'font-sans-sc border-b border-gray-300 bg-gray-50 text-sm'
-	]}>
-	<a href="/" class="text-gray-800">oxytone</a>
-	<div class="grow"></div>
-	{#if !net.online}
-		<!-- Says why definitions may be thinner than usual, before the reader clicks
+	class="font-sans-sc sticky top-0 z-50 border-b border-gray-300 bg-gray-50 text-sm print:hidden">
+	<div
+		class={[
+			'flex items-baseline gap-x-2 py-1',
+			centered ? 'mx-auto max-w-4xl px-4 sm:px-8' : 'pr-4 pl-[var(--padded-margin-w)]',
+			// On mobile the button labels go sr-only, which breaks both axes of the
+			// desktop layout: baseline alignment centres the icons on a text baseline
+			// that is no longer there (leaving them riding high in the bar), and gap-x-2
+			// between bare icons reads as half the edge padding, bunching them together.
+			// Centre them and match the gap to the padding so the spacing is even.
+			'max-sm:items-center max-sm:gap-x-4'
+		]}>
+		<a href="/" class="text-gray-800">oxytone</a>
+		<div class="grow"></div>
+		{#if !net.online}
+			<!-- Says why definitions may be thinner than usual, before the reader clicks
 		a word and wonders. Text-free at every width: it is a status, not a control,
 		and it should not push the actual tools around. -->
-		<Tooltip>
-			{#snippet child({ props })}
-				<span {...props} class="self-center text-gray-500">
-					<OfflineIcon />
-					<span class="sr-only">offline</span>
-				</span>
-			{/snippet}
-			{#snippet tooltip()}
-				<p class="w-64">
-					You are offline. Pages you have already opened stay readable, and definitions
-					come from the stored Wiktionary dictionary. LSJ entries need a connection.
-				</p>
-			{/snippet}
-		</Tooltip>
-	{/if}
-	<Button href="/search">
-		<SearchIcon />
-		<span class="max-sm:sr-only">search</span>
-	</Button>
-	{#if tools}
-		<Tooltip>
-			<!-- FlashcardsButton renders buttons of its own, so the tooltip anchors to a
+			<Tooltip>
+				{#snippet child({ props })}
+					<span {...props} class="self-center text-gray-500">
+						<OfflineIcon />
+						<span class="sr-only">offline</span>
+					</span>
+				{/snippet}
+				{#snippet tooltip()}
+					<p class="w-64">
+						You are offline. Pages you have already opened stay readable, and
+						definitions come from the stored Wiktionary dictionary. LSJ entries need a
+						connection.
+					</p>
+				{/snippet}
+			</Tooltip>
+		{/if}
+		<Button href="/search">
+			<SearchIcon />
+			<span class="max-sm:sr-only">search</span>
+		</Button>
+		{#if tools}
+			<Tooltip>
+				<!-- FlashcardsButton renders buttons of its own, so the tooltip anchors to a
 			wrapping element rather than its default <button>. -->
-			{#snippet child({ props })}
-				<div {...props}>
-					<FlashcardsButton />
-				</div>
-			{/snippet}
-			{#snippet tooltip()}
-				<p class="w-64">
-					Create a deck of flashcards from the words you select. Each card will have the
-					lemma on the front side and a full LSJ definition on its back side. The deck can
-					be imported into Anki or any other software compatible with the Anki format.
-				</p>
-			{/snippet}
-		</Tooltip>
-	{/if}
-	{#if tools}
-		<DisplayMenu />
-	{/if}
-	<SettingsMenu />
+				{#snippet child({ props })}
+					<div {...props}>
+						<FlashcardsButton />
+					</div>
+				{/snippet}
+				{#snippet tooltip()}
+					<p class="w-64">
+						Create a deck of flashcards from the words you select. Each card will have
+						the lemma on the front side and a full LSJ definition on its back side. The
+						deck can be imported into Anki or any other software compatible with the
+						Anki format.
+					</p>
+				{/snippet}
+			</Tooltip>
+		{/if}
+		{#if tools}
+			<DisplayMenu />
+		{/if}
+		<SettingsMenu />
+	</div>
 </nav>
