@@ -152,7 +152,7 @@
 	<title>Search — Oxytone</title>
 </svelte:head>
 
-<Nav tools={false} />
+<Nav tools={false} centered />
 
 <main class="mx-auto mt-6 mb-12 max-w-4xl px-4 sm:px-8">
 	<h1 class="font-sc mb-4 text-3xl">Search</h1>

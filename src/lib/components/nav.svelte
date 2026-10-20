@@ -15,7 +15,12 @@
 	// On the translation route there are no such words, so every one of those
 	// controls is inert. Settings stays — it holds the LLM API key, which is the
 	// app's, not the text's.
-	let { tools = true }: { tools?: boolean } = $props()
+	//
+	// `centered` lines the bar's contents up with a page laid out as a centred
+	// `max-w-4xl px-4 sm:px-8` column, such as search, instead of with the reading
+	// margin. Past 56rem the column's edge is half the leftover width plus its 2rem
+	// padding, which is what the max() reproduces.
+	let { tools = true, centered = false }: { tools?: boolean; centered?: boolean } = $props()
 
 	function toggleSmoothBreathings(val: boolean) {
 		// From the index, so a long text is not re-queried on every toggle. The
@@ -29,7 +34,10 @@
 
 <nav
 	class={[
-		'sticky top-0 z-50 flex items-baseline gap-x-2 py-1 pr-4 pl-[var(--padded-margin-w)] print:hidden',
+		'sticky top-0 z-50 flex items-baseline gap-x-2 py-1 print:hidden',
+		centered
+			? 'px-4 sm:px-[max(2rem,calc((100%-56rem)/2+2rem))]'
+			: 'pr-4 pl-[var(--padded-margin-w)]',
 		// On mobile the button labels go sr-only, which breaks both axes of the
 		// desktop layout: baseline alignment centres the icons on a text baseline
 		// that is no longer there (leaving them riding high in the bar), and gap-x-2
