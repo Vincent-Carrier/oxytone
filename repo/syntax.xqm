@@ -95,3 +95,26 @@ declare function syn:unflat($tb as node()) as element(treebank) {
 declare function syn:key($s as xs:string) as xs:string {
   normalize-unicode($s, 'NFD') => replace('\p{M}', '') => lower-case() => replace('ς', 'σ')
 };
+
+(: A lemma or a search term reduced to plain Latin letters, so a lemma can be
+   typed in transliteration: "logos" finds λόγος. Both sides go through it, so
+   what a user types needs only to reduce to the same string, whichever of the
+   common schemes they follow: "kharis" and "charis" for χάρις, "y" or "u" for υ,
+   "angelos" for ἄγγελος, with or without macrons and accents.
+
+   It is lossy on purpose. Latin has one e and one o for ε/η and ο/ω, and no mark
+   of breathing, so ἔρως and ἔρος reduce alike; the search takes every lemma
+   that does. :)
+declare function syn:lat($s as xs:string) as xs:string {
+  syn:key($s)
+  => replace('θ', 'th') => replace('φ', 'ph') => replace('χ', 'ch') => replace('ψ', 'ps')
+  => translate('αβγδεζηικλμνξοπρστυω', 'abgdezeiklmnxoprstuo')
+  (: Latin spellings of the same sound, folded together. :)
+  => replace('kh', 'ch') => replace('c([^h]|$)', 'k$1') => replace('y', 'u')
+  => replace('f', 'ph') => replace('ks', 'x')
+  (: An h that is not part of th, ph or ch marks rough breathing or rho's
+     aspiration, which the Greek side has already lost. :)
+  => replace('(^|[^tpc])h', '$1')
+  (: Gamma before a velar is a nasal, written n by most transliterations. :)
+  => replace('g(g|k|x|ch)', 'n$1')
+};

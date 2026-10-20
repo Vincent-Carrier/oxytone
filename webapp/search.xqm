@@ -43,8 +43,10 @@ declare function s:relation-values($base as xs:string) as xs:string* {
   index:attributes('syntax', $base)[tokenize(., '_')[1] = $base] ! string()
 };
 
-declare function s:values($field as xs:string, $value as xs:string) as xs:string* {
-  if ($field = 'relation') then s:relation-values($value) else $value
+(: A constraint holds several values when a transliterated lemma reduces to
+   several Greek ones (see s:lemma); any of them matches. :)
+declare function s:values($field as xs:string, $value as xs:string*) as xs:string* {
+  if ($field = 'relation') then $value ! s:relation-values(.) else $value
 };
 
 declare function s:match($w as element(w), $c as map(*)) as xs:boolean {
@@ -57,9 +59,25 @@ declare function s:match($w as element(w), $c as map(*)) as xs:boolean {
 (: How many words carry a constraint's value, from the index's own counts. An
    estimate, since a value is counted under every attribute that holds it — a
    lemma and an identical form are counted together. :)
-declare function s:estimate($field as xs:string, $value as xs:string) as xs:integer {
-  let $values := s:values($field, $value)
-  return sum(index:attributes('syntax', $value)[. = $values]/@count ! xs:integer(.))
+declare function s:estimate($field as xs:string, $value as xs:string*) as xs:integer {
+  sum(
+    for $v in s:values($field, $value)
+    return index:attributes('syntax', $v)[. = $v]/@count ! xs:integer(.)
+  )
+};
+
+declare function s:latin($q as xs:string) as xs:boolean {
+  matches(normalize-unicode($q, 'NFD'), '[A-Za-z]')
+};
+
+(: The lemmas a typed lemma stands for. Greek is taken as written, NFC as
+   syn:node stores it, whatever a keyboard produced. A transliteration is every
+   lemma that reduces to the same Latin (syn:lat) — or, when none does, itself,
+   so the search reports no matches rather than failing. :)
+declare function s:lemma($value as xs:string) as xs:string+ {
+  if (s:latin($value))
+  then (db:attribute('lemmas', syn:lat($value), 'lat')/.. ! string()) otherwise $value
+  else normalize-unicode($value, 'NFC')
 };
 
 (: Candidate heads, read from the attribute index on whichever single constraint,
@@ -179,8 +197,7 @@ declare function s:constraints($prefix as xs:string) as map(*) {
       else if (array:size($spec?values) > 0 and not($value = $spec?values?*))
         then web:error(400, 'Unknown value for ' || $name || ': ' || $value)
       else if (string-length($value) > 64) then web:error(400, 'Value too long: ' || $name)
-      (: Lemmas are stored NFC (see syn:node); what a keyboard produces may not be. :)
-      else map:entry($field, if ($field = 'lemma') then normalize-unicode($value, 'NFC') else $value)
+      else map:entry($field, if ($field = 'lemma') then s:lemma($value) else $value)
   )
 };
 
@@ -239,7 +256,8 @@ declare
 };
 
 (: Lemma suggestions for the search form: those whose accent-free key (syn:key)
-   starts with what was typed, most frequent first. From the `lemmas` DB, which
+   starts with what was typed, or whose Latin key (syn:lat) does when it was typed
+   in Latin letters, most frequent first. From the `lemmas` DB, which
    `just syntax` builds alongside the trees (seed/lemmas.xq). :)
 declare
   %rest:GET
@@ -247,11 +265,13 @@ declare
   %rest:query-param("q", "{$q}", "")
   %output:method("json")
   function s:lemmas($q as xs:string) {
-  let $key := syn:key(normalize-space($q))
+  let $q := normalize-space($q)
+  let $index := if (s:latin($q)) then 'lat' else 'key'
+  let $key := if ($index = 'lat') then syn:lat($q) else syn:key($q)
   return array {
     if ($key != '' and string-length($key) <= 64) then
-      (: U+FFFD sorts after every Greek letter, so the range is the prefix. :)
-      let $ls := db:attribute-range('lemmas', $key, $key || char(0xFFFD), 'key')/..
+      (: U+FFFD sorts after every Greek and Latin letter, so the range is the prefix. :)
+      let $ls := db:attribute-range('lemmas', $key, $key || char(0xFFFD), $index)/..
       return (
         for $l in $ls
         order by xs:integer($l/@n) descending
