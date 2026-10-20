@@ -111,7 +111,7 @@
 		<legend class="font-sans-sc px-1 lowercase">
 			{#if side === 'd'}
 				<label class="flex items-baseline gap-x-2">
-					<input type="checkbox" class="translate-y-px" bind:checked={withDependant} />
+					<input type="checkbox" class="translate-y-[2px]" bind:checked={withDependant} />
 					with a dependant
 				</label>
 			{:else}
