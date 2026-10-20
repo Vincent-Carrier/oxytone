@@ -89,7 +89,10 @@ the dependant, and a bare `d` asks for a dependant with no constraints. `scope`
 narrows to an author (`tlg0012`) or a work (`tlg0012/tlg001`); `manual=true` keeps
 manually annotated sentences only. `GET /search/vocabulary` supplies the fields,
 their values and the works, so the form's options come from `repo/postag.xqm`
-rather than a copy of it.
+rather than a copy of it. `GET /search/lemmas?q=` autocompletes the lemma boxes
+from the `lemmas` DB, matching an accent-free prefix (`syn:key`), most frequent
+first. Author and work are picked in two autocompleting boxes filtered in the
+browser from the vocabulary, and submitted as the one `scope`.
 
 Every parameter is checked against that vocabulary, and the comparisons are written
 out in XQuery: nothing typed is evaluated. Lemmas are NFC-normalized on the way in,

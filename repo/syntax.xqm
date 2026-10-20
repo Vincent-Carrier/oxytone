@@ -88,3 +88,10 @@ declare function syn:sentence($s as element(sentence)) as element(sentence) {
 declare function syn:unflat($tb as node()) as element(treebank) {
   <treebank>{ $tb//sentence ! syn:sentence(.) }</treebank>
 };
+
+(: A lemma as the search's autocompletion matches it: without accents, breathings,
+   iota subscript or case, and with final sigma folded into medial, so "λεγω" and
+   "Λέγω" both find λέγω. :)
+declare function syn:key($s as xs:string) as xs:string {
+  normalize-unicode($s, 'NFD') => replace('\p{M}', '') => lower-case() => replace('ς', 'σ')
+};

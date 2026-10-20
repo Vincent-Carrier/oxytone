@@ -5,6 +5,8 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity'
 	import Nav from '#lib/components/nav.svelte'
 	import Button from '#lib/components/button.svelte'
+	import Autocomplete, { type Suggestion } from '#lib/components/autocomplete.svelte'
+	import { basex } from '#lib/api.js'
 
 	let { data }: PageProps = $props()
 
@@ -15,8 +17,8 @@
 		pos: 'part of speech'
 	}
 
-	// Follows the URL, so stepping back to a search without a dependant hides the
-	// row again. Writable, for the checkbox.
+	// Follows the URL, so stepping back to a search without a dependant disables
+	// the row again. Writable, for the checkbox.
 	let withDependant = $derived(
 		Object.keys(data.params).some(k => k === 'd' || k.startsWith('d.'))
 	)
@@ -28,6 +30,49 @@
 			([id, works]) => ({ id, name: works![0].author, works: works as Work[] })
 		)
 	)
+
+	// Matched as syn:key matches lemmas on the server, without accents or case, so
+	// "thucydides" finds Thucydides and "anabasis" finds Anabasis.
+	const fold = (s: string) =>
+		s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ς', 'σ')
+
+	const lemmas = async (q: string): Promise<Suggestion[]> => {
+		if (!q.trim()) return []
+		let found = await basex
+			.get('search/lemmas', { searchParams: { q } })
+			.json<{ lemma: string; count: number }[]>()
+		return found.map(l => ({
+			value: l.lemma,
+			label: l.lemma,
+			detail: l.count.toLocaleString()
+		}))
+	}
+
+	// The scope is one parameter, an author id or a work id, but it is picked in two
+	// boxes: the author narrows the works on offer, and picking a work fills in its
+	// author. Picking a different author drops a work that is not theirs.
+	let author = $derived(data.params.scope?.split('/')[0] ?? '')
+	let work = $derived(data.params.scope?.includes('/') ? data.params.scope : '')
+	let scope = $derived(work || author)
+
+	const authorName = (id: string) => authors.find(a => a.id === id)?.name ?? ''
+	const workTitle = (id: string) => data.vocabulary.works.find(w => w.work === id)?.title ?? ''
+
+	const authorSuggestions = (q: string): Suggestion[] =>
+		authors
+			.filter(a => fold(a.name).includes(fold(q)))
+			.slice(0, 50)
+			.map(a => ({
+				value: a.id,
+				label: a.name,
+				detail: a.works.length > 1 ? `${a.works.length} works` : undefined
+			}))
+
+	const workSuggestions = (q: string): Suggestion[] =>
+		(authors.find(a => a.id === author)?.works ?? data.vocabulary.works)
+			.filter(w => fold(`${w.title} ${author ? '' : w.author}`).includes(fold(q)))
+			.slice(0, 50)
+			.map(w => ({ value: w.work, label: w.title, detail: author ? undefined : w.author }))
 
 	// Empty fields are left out of the URL: every select defaults to "any", and a
 	// search with a dozen `h.case=` in it is unreadable when shared.
@@ -56,9 +101,16 @@
 	let first = $derived(data.results ? (page - 1) * data.results.pageSize + 1 : 0)
 </script>
 
-{#snippet word(side: 'h' | 'd', heading: string)}
-	<fieldset class="card grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3">
+{#snippet word(side: 'h' | 'd', heading: string, disabled = false)}
+	<!-- A disabled fieldset disables every control in it, and disabled controls
+	are not submitted: an unticked dependant drops out of the search whole. -->
+	<fieldset
+		{disabled}
+		class="card grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3 disabled:opacity-60">
 		<legend class="font-sans-sc px-1 lowercase">{heading}</legend>
+		{#if side === 'd'}
+			<input type="hidden" name="d" value="" />
+		{/if}
 		{#each data.vocabulary.fields as f (f.name)}
 			{@render field(side, f)}
 		{/each}
@@ -71,21 +123,18 @@
 		{labels[f.name] ?? f.name}
 	</label>
 	{#if f.values.length}
-		<select id={name} {name} value={data.params[name] ?? ''} class="w-max">
+		<select
+			id={name}
+			{name}
+			value={data.params[name] ?? ''}
+			class="w-max disabled:text-gray-400">
 			<option value="">any</option>
 			{#each f.values as v (v)}
 				<option value={v}>{v}</option>
 			{/each}
 		</select>
 	{:else}
-		<input
-			id={name}
-			{name}
-			value={data.params[name] ?? ''}
-			lang="grc"
-			autocomplete="off"
-			spellcheck="false"
-			class="w-48 border-b border-gray-400 bg-transparent" />
+		<Autocomplete id={name} {name} text={data.params[name] ?? ''} lang="grc" suggest={lemmas} />
 	{/if}
 {/snippet}
 
@@ -100,23 +149,23 @@
 	<p class="mb-4 max-w-prose text-gray-700">
 		Find words by lemma, syntactic relation and morphology, and optionally by one of their
 		direct dependants. A relation also matches its coordinated and appositive variants:
-		<em>obj</em> finds <em>obj_co</em> too. Lemmas must be written with their accents.
+		<em>obj</em> finds <em>obj_co</em> too. Type the start of a lemma, accents optional, and pick
+		it from the list.
 	</p>
 
 	<form onsubmit={submit} class="flex flex-col gap-4">
 		<div class="flex flex-wrap items-start gap-4">
 			{@render word('h', 'word')}
-			{#if withDependant}
-				<input type="hidden" name="d" value="" />
-				{@render word('d', 'with a dependant')}
-			{/if}
+			<div class="flex flex-col gap-2">
+				<label class="flex items-baseline gap-x-2">
+					<input type="checkbox" bind:checked={withDependant} />
+					with a dependant
+				</label>
+				{@render word('d', 'dependant', !withDependant)}
+			</div>
 		</div>
 
 		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-			<label class="flex items-baseline gap-x-2">
-				<input type="checkbox" bind:checked={withDependant} />
-				with a dependant
-			</label>
 			<label class="flex items-baseline gap-x-2">
 				<input
 					type="checkbox"
@@ -125,21 +174,34 @@
 					checked={data.params.manual === 'true'} />
 				manually annotated only
 			</label>
+			<input type="hidden" name="scope" value={scope} />
 			<label class="flex items-baseline gap-x-2">
-				in
-				<select name="scope" value={data.params.scope ?? ''} class="max-w-72">
-					<option value="">the whole corpus</option>
-					{#each authors as a (a.id)}
-						<optgroup label={a.name}>
-							{#if a.works.length > 1}
-								<option value={a.id}>{a.name}: all works</option>
-							{/if}
-							{#each a.works as w (w.work)}
-								<option value={w.work}>{w.title}</option>
-							{/each}
-						</optgroup>
-					{/each}
-				</select>
+				author
+				<Autocomplete
+					text={authorName(author)}
+					placeholder="any"
+					suggest={authorSuggestions}
+					bind:value={
+						() => author,
+						v => {
+							author = v
+							if (v && work && !work.startsWith(`${v}/`)) work = ''
+						}
+					} />
+			</label>
+			<label class="flex items-baseline gap-x-2">
+				work
+				<Autocomplete
+					text={workTitle(work)}
+					placeholder="any"
+					suggest={workSuggestions}
+					bind:value={
+						() => work,
+						v => {
+							work = v
+							if (v) author = v.split('/')[0]
+						}
+					} />
 			</label>
 			<Button type="submit" class="ml-auto">search</Button>
 		</div>

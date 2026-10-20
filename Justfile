@@ -42,7 +42,7 @@ glaux:
 # machine-parsed sentences reach 139 — long chains of coordinated clauses, each
 # hanging off the last.
 [group('db')]
-[doc('Build the syntax DB of nested dependency trees')]
+[doc('Build the syntax DB of nested dependency trees, and the lemmas DB from it')]
 syntax:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -53,6 +53,7 @@ syntax:
   basex -O INTPARSE=true -O TEXTINDEX=false \
         -O ATTRINCLUDE=lemma,form,relation,pos,person,number,tense,mood,voice,gender,case,degree,animacy,analysis \
         -c "CREATE DB syntax $dir"
+  basex seed/lemmas.xq
 
 # Homer only. m:merge is the sole reader of this DB, and it switches on
 # 'tlg0012', so the other 88 authors in tei/ were 98% of the database (216 MB ->

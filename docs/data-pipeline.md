@@ -94,6 +94,9 @@ database with specific indexing options:
   Words no `head="0"` root reaches — 13 point at themselves, others sit on
   cycles left by the parser — become extra roots of their sentence, so every
   word appears exactly once. Takes about 10 minutes and 3.6 GB.
+- **`lemmas`** — built by the same recipe, from `syntax` (`seed/lemmas.xq`, 24 s):
+  each of its 130,000 lemmas with its frequency and an accent-free `@key`
+  (`syn:key`), which the search form's autocompletion matches a prefix against.
 - **`normalized`** — starts empty; a **write-through cache** of rendered pages.
   `seed/normalize.xq` warms it offline; `webapp/read.xqm` fills it lazily. It
   holds the _rendered_ `#tb-content` markup, not the `<treebank>` tree it came

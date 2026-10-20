@@ -3,6 +3,7 @@ import module namespace pt = "postag";
 import module namespace p = "paginate";
 import module namespace n = "normalize";
 import module namespace urn = "urn";
+import module namespace syn = "syntax";
 
 (: Corpus search over the `syntax` DB (see repo/syntax.xqm): a head word and,
    optionally, one direct dependant, each described by lemma, relation and
@@ -234,5 +235,27 @@ declare
       order by $w?english-author, $w?english-title
       return { 'work': $w?tlg, 'author': $w?english-author, 'title': $w?english-title }
     }
+  }
+};
+
+(: Lemma suggestions for the search form: those whose accent-free key (syn:key)
+   starts with what was typed, most frequent first. From the `lemmas` DB, which
+   `just syntax` builds alongside the trees (seed/lemmas.xq). :)
+declare
+  %rest:GET
+  %rest:path("/search/lemmas")
+  %rest:query-param("q", "{$q}", "")
+  %output:method("json")
+  function s:lemmas($q as xs:string) {
+  let $key := syn:key(normalize-space($q))
+  return array {
+    if ($key != '' and string-length($key) <= 64) then
+      (: U+FFFD sorts after every Greek letter, so the range is the prefix. :)
+      let $ls := db:attribute-range('lemmas', $key, $key || char(0xFFFD), 'key')/..
+      return (
+        for $l in $ls
+        order by xs:integer($l/@n) descending
+        return { 'lemma': string($l), 'count': xs:integer($l/@n) }
+      )[position() <= 10]
   }
 };
