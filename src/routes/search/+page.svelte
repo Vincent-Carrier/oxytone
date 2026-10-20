@@ -101,13 +101,23 @@
 	let first = $derived(data.results ? (page - 1) * data.results.pageSize + 1 : 0)
 </script>
 
-{#snippet word(side: 'h' | 'd', heading: string, disabled = false)}
+{#snippet word(side: 'h' | 'd')}
 	<!-- A disabled fieldset disables every control in it, and disabled controls
-	are not submitted: an unticked dependant drops out of the search whole. -->
+	are not submitted: an unticked dependant drops out of the search whole. Except
+	in its legend, which is why the checkbox that enables it can live there. -->
 	<fieldset
-		{disabled}
-		class="card grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3 disabled:opacity-60">
-		<legend class="font-sans-sc px-1 lowercase">{heading}</legend>
+		disabled={side === 'd' && !withDependant}
+		class="card grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 p-3">
+		<legend class="font-sans-sc px-1 lowercase">
+			{#if side === 'd'}
+				<label class="flex items-baseline gap-x-2">
+					<input type="checkbox" bind:checked={withDependant} />
+					with a dependant
+				</label>
+			{:else}
+				word
+			{/if}
+		</legend>
 		{#if side === 'd'}
 			<input type="hidden" name="d" value="" />
 		{/if}
@@ -145,24 +155,12 @@
 <Nav tools={false} />
 
 <main class="mx-auto mt-6 mb-12 max-w-4xl px-4 sm:px-8">
-	<h1 class="font-sc mb-2 text-3xl">Search</h1>
-	<p class="mb-4 max-w-prose text-gray-700">
-		Find words by lemma, syntactic relation and morphology, and optionally by one of their
-		direct dependants. A relation also matches its coordinated and appositive variants:
-		<em>obj</em> finds <em>obj_co</em> too. Type the start of a lemma, accents optional, and pick
-		it from the list.
-	</p>
+	<h1 class="font-sc mb-4 text-3xl">Search</h1>
 
 	<form onsubmit={submit} class="flex flex-col gap-4">
 		<div class="flex flex-wrap items-start gap-4">
-			{@render word('h', 'word')}
-			<div class="flex flex-col gap-2">
-				<label class="flex items-baseline gap-x-2">
-					<input type="checkbox" bind:checked={withDependant} />
-					with a dependant
-				</label>
-				{@render word('d', 'dependant', !withDependant)}
-			</div>
+			{@render word('h')}
+			{@render word('d')}
 		</div>
 
 		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
