@@ -212,6 +212,19 @@
 						}
 					} />
 			</label>
+			<!-- A work dated across two centuries counts for both, so "from" and "to"
+			can name the same century. -->
+			{#each ['from', 'to'] as bound (bound)}
+				<label class="flex items-baseline gap-x-2">
+					<span class="font-sans-sc lowercase">{bound}</span>
+					<select name={bound} value={data.params[bound] ?? ''}>
+						<option value=""></option>
+						{#each data.vocabulary.centuries as c (c.value)}
+							<option value={c.value}>{c.label}</option>
+						{/each}
+					</select>
+				</label>
+			{/each}
 		</div>
 		<div class="flex flex-wrap items-center gap-x-6 gap-y-2">
 			<!-- Centred rather than baseline-aligned: the tooltip's trigger holds only an

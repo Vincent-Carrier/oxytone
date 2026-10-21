@@ -86,8 +86,10 @@ dependant, by lemma, relation and morphology, over the nested trees of the
 `syntax` DB (see [data-pipeline.md](data-pipeline.md)). The form submits by
 navigating, so a search is its URL: `h.{field}` constrains the head, `d.{field}`
 the dependant, and a bare `d` asks for a dependant with no constraints. `scope`
-narrows to an author (`tlg0012`) or a work (`tlg0012/tlg001`); `manual=true` keeps
-manually annotated sentences only. `GET /search/vocabulary` supplies the fields,
+narrows to an author (`tlg0012`) or a work (`tlg0012/tlg001`); `from` and `to`
+narrow to works dated in a range of centuries, signed like GLAUx's years (`-5` is
+the fifth century BC), counting a work for every century its date range overlaps;
+`manual=true` keeps manually annotated sentences only. `GET /search/vocabulary` supplies the fields,
 their values and the works, so the form's options come from `repo/postag.xqm`
 rather than a copy of it. `GET /search/lemmas?q=` autocompletes the lemma boxes
 from the `lemmas` DB, matching an accent-free prefix (`syn:key`), most frequent
@@ -106,7 +108,9 @@ whose value the index counts least often, and check the rest per candidate. They
 stop at 10,000 hits, reported as "10,000+", which keeps a common search under a
 second — but only while every step stays lazy. The comment on `s:candidates` lists
 the five constructs that silently read every match instead; any one of them turned
-0.5 s into 4–13 s. A rare combination of common values (an article with an
+0.5 s into 4–13 s. A period whose works hold fewer words than the best constraint
+matches is scanned instead, as a scope is: searching the archaic works for OBJ
+would otherwise read through most of 2.2 million OBJs to find theirs. A rare combination of common values (an article with an
 indicative dependant) still reads the whole candidate list: 3–7 s.
 
 Each hit is its sentence in reading order with the head and dependants marked, and

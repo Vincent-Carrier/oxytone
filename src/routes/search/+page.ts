@@ -4,7 +4,9 @@ import { basex } from '#lib/api.js'
 
 export type Field = { name: string; values: { value: string; label: string }[] }
 export type Work = { work: string; author: string; title: string }
-export type Vocabulary = { fields: Field[]; works: Work[] }
+// Signed like GLAUx's years: -5 is the fifth century BC.
+export type Century = { value: string; label: string }
+export type Vocabulary = { fields: Field[]; works: Work[]; centuries: Century[] }
 
 export type HitWord = { form: string; space: boolean; mark: '' | 'head' | 'dep' }
 export type Hit = {

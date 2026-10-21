@@ -62,6 +62,49 @@ declare variable $s:fields as map(*)* := (
 
 declare variable $s:page-size := 50;
 
+(: Centuries are signed like GLAUx's years, -5 for the fifth century BC; there is
+   no century 0. Its first and last years, -500 to -401 or 101 to 200, are the
+   bounds GLAUx dates works by. :)
+declare function s:first-year($c as xs:integer) as xs:integer {
+  if ($c < 0) then 100 * $c else 100 * ($c - 1) + 1
+};
+
+declare function s:last-year($c as xs:integer) as xs:integer {
+  if ($c < 0) then 100 * ($c + 1) - 1 else 100 * $c
+};
+
+declare function s:century($year as xs:integer) as xs:integer {
+  if ($year < 0) then -((-$year - 1) idiv 100 + 1) else ($year - 1) idiv 100 + 1
+};
+
+(: Every century some work is dated in, earliest first, as the form offers them. :)
+declare function s:centuries() as array(*) {
+  let $works := store:keys() ! store:get(.)[. instance of map(*) and exists(?tlg)]
+  let $first := min($works?date) => s:century()
+  let $last := max($works?end) => s:century()
+  return array {
+    for $c in ($first to $last)[. != 0]
+    let $n := abs($c)
+    let $suffix :=
+      if ($n mod 100 idiv 10 = 1) then 'th'
+      else ('st', 'nd', 'rd')[$n mod 10] otherwise 'th'
+    return { 'value': string($c), 'label': `{$n}{$suffix} century {if ($c < 0) then 'BC' else 'AD'}` }
+  }
+};
+
+(: The works whose dates overlap a range of years, each with its length in
+   tokens. GLAUx's dates are a span the work was written in, often two centuries
+   wide, so a work counts for any century it may be from: Plato, dated -500 to
+   -301, is in the fifth century and the fourth. :)
+declare function s:dated($from as xs:integer, $to as xs:integer) as map(*) {
+  map:merge(
+    for $k in store:keys()
+    let $w := store:get($k)
+    where $w instance of map(*) and exists($w?tlg) and $w?date <= $to and $w?end >= $from
+    return map:entry($k, $w?tokens)
+  )
+};
+
 (: Hits counted past this are reported as "more than", so a search for something
    common does not have to visit every match to say how many there are. :)
 declare variable $s:cap := 10000;
@@ -134,13 +177,17 @@ declare function s:lemma($value as xs:string) as xs:string+ {
    A dependant's candidates become heads through their parents. A head with two
    matching dependants would then be reached twice, so it is only taken from the
    first of them. :)
-declare %basex:inline function s:candidates($head as map(*), $dep as map(*)?) {
-  let $best := (
+declare function s:best($head as map(*), $dep as map(*)?) as map(*) {
+  (
     for $c at $i in ($head, $dep)
     for $k in map:keys($c)
-    order by s:estimate($k, $c($k))
-    return { 'dep': $i = 2, 'field': $k, 'value': $c($k) }
+    let $estimate := s:estimate($k, $c($k))
+    order by $estimate
+    return { 'dep': $i = 2, 'field': $k, 'value': $c($k), 'estimate': $estimate }
   )[1]
+};
+
+declare %basex:inline function s:candidates($best as map(*), $dep as map(*)?) {
   for $value in s:values($best?field, $best?value)
   for $w in db:attribute('syntax', $value, $best?field) ! ..
   return
@@ -149,16 +196,23 @@ declare %basex:inline function s:candidates($head as map(*), $dep as map(*)?) {
     else $w/parent::w
 };
 
+(: $dated is the works of the requested period (s:dated), or empty for any. :)
 declare %basex:inline function s:hits($head as map(*), $dep as map(*)?, $scope as xs:string?,
-    $manual as xs:boolean) {
+    $dated as map(*)?, $manual as xs:boolean) {
+  let $best := s:best($head, $dep)
   (: A scope is searched by scanning it: a single work is small, and filtering
-     index hits for the whole corpus by document would visit far more. :)
+     index hits for the whole corpus by document would visit far more. So is a
+     period whose works hold fewer words than the index offers candidates: the
+     archaic works are a few hundred thousand, OBJ alone is 2.2 million. :)
   for $w in
     if (exists($scope)) then db:get('syntax', $scope)//w
-    else s:candidates($head, $dep)
+    else if (exists($dated) and sum($dated?*) < $best?estimate)
+      then map:keys($dated) ! db:get('syntax', .)//w
+    else s:candidates($best, $dep)
   where s:match($w, $head)
     and (empty($dep) or (some $d in $w/w satisfies s:match($d, $dep)))
     and (not($manual) or $w/ancestor::sentence[1]/@analysis = 'manual')
+    and (empty($dated) or $dated(urn:work(db:path($w))))
   return $w
 };
 
@@ -212,6 +266,24 @@ declare function s:hit($w as element(w), $dep as map(*)?) as map(*) {
   }
 };
 
+(: The works dated in the centuries from `from` to `to`, either of them open, or
+   empty for neither. A century outside the vocabulary is rejected, as an unknown
+   field is. :)
+declare function s:period($from as xs:string?, $to as xs:string?) as map(*)? {
+  let $known := s:centuries()?*?value
+  let $from := $from[. != '']
+  let $to := $to[. != '']
+  return
+    if (($from, $to)[not(. = $known)])
+      then web:error(400, 'Unknown century: ' || ($from, $to)[not(. = $known)][1])
+    else if (exists($from) and exists($to) and xs:integer($from) > xs:integer($to))
+      then web:error(400, 'The date range ends before it starts.')
+    else if (exists(($from, $to))) then s:dated(
+      if (exists($from)) then s:first-year(xs:integer($from)) else -10000,
+      if (exists($to)) then s:last-year(xs:integer($to)) else 10000
+    )
+};
+
 (: The constraints a request makes on one side, as field -> value. Unknown
    fields and values outside a field's vocabulary are rejected rather than
    ignored, so a typo in a URL fails instead of silently widening the search. :)
@@ -235,10 +307,13 @@ declare
   %rest:GET
   %rest:path("/search")
   %rest:query-param("scope", "{$scope}")
+  %rest:query-param("from", "{$from}")
+  %rest:query-param("to", "{$to}")
   %rest:query-param("manual", "{$manual}")
   %rest:query-param("page", "{$page}", 1)
   %output:method("json")
-  function s:search($scope as xs:string?, $manual as xs:string?, $page as xs:integer) {
+  function s:search($scope as xs:string?, $from as xs:string?, $to as xs:string?,
+      $manual as xs:string?, $page as xs:integer) {
   let $_ := store:read('glaux')
   let $head := s:constraints('h')
   let $dep-constraints := s:constraints('d')
@@ -246,6 +321,7 @@ declare
     if (map:size($dep-constraints) > 0 or exists(request:parameter('d')))
     then $dep-constraints
   let $scope := $scope[. != '']
+  let $dated := s:period($from, $to)
   return
     if (map:size($head) + map:size(($dep, {})[1]) = 0)
       then web:error(400, 'A search needs at least one field filled in.')
@@ -253,7 +329,7 @@ declare
       then web:error(400, 'Unknown scope: ' || $scope)
     else if ($page < 1) then web:error(400, 'Pages start at 1.')
     else
-      let $hits := subsequence(s:hits($head, $dep, $scope, $manual = 'true'), 1, $s:cap + 1)
+      let $hits := subsequence(s:hits($head, $dep, $scope, $dated, $manual = 'true'), 1, $s:cap + 1)
       let $total := count($hits)
       return {
         'total': min(($total, $s:cap)),
@@ -265,8 +341,8 @@ declare
       }
 };
 
-(: What the search form offers: every field with its vocabulary, and every work
-   for the scope picker, sorted by author and title. :)
+(: What the search form offers: every field with its vocabulary, every work for
+   the scope picker, sorted by author and title, and the centuries to date by. :)
 declare
   %rest:GET
   %rest:path("/search/vocabulary")
@@ -275,6 +351,7 @@ declare
   let $_ := store:read('glaux')
   return {
     'fields': array { $s:fields },
+    'centuries': s:centuries(),
     'works': array {
       for $k in store:keys()
       let $w := store:get($k)

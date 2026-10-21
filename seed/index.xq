@@ -16,7 +16,10 @@ for $text in $index?records
       'tlg': $tlg,
       'author': $text?5,
       'title': $text?6,
+      (: GLAUx dates a work by a range of signed years, negative for BC, usually
+         one or two whole centuries: Homer is -800 to -701. :)
       'date': $text?3 cast as xs:integer,
+      'end': $text?4 cast as xs:integer,
       'genre': $text?7,
       'dialect': $text?8,
       'tokens': $text?12 cast as xs:integer,
