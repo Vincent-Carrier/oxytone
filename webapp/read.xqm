@@ -97,6 +97,7 @@ declare variable $r:xslt := xsm:stylesheet({
   "books":
     <nav class="nav-group books">
       {xsm:attr("data-terse", "@terse")}
+      {xsm:attr("data-titled", "@titled")}
       <h2><xsl:value-of select="@heading" /></h2>
       <ol>
         <xsl:apply-templates select="book" />

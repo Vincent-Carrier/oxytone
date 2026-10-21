@@ -23,7 +23,7 @@ declare function p:auto-pager($urn as xs:string) {
   let $_ := store:read('glaux')
   let $meta := store:get($urn)
   where exists($meta?division)
-  return p:div-pager($meta?division, $meta?pages?*)
+  return p:div-pager($meta?division, $meta?pages?*, store:get('titles/' || $urn))
 };
 
 (: How to page a work, or empty for one that is read whole. A pager is a map of
@@ -66,14 +66,17 @@ declare function p:homer-pager($list) {
 
 
 (: Same shape as p:book-pager, but filters on whichever division attribute the
-   text uses rather than assuming @div_book. :)
-declare function p:div-pager($div as xs:string, $list) {
+   text uses rather than assuming @div_book. $titles maps page labels to the
+   titles seed/titles.xq stored for them, if the work has any: a titled page is
+   named by its title alone, in the nav and the heading alike. :)
+declare function p:div-pager($div as xs:string, $list, $titles as map(*)?) {
   let $label := replace(replace($div, '^div_', ''), '_', ' ')
   let $name := `{upper-case(substring($label, 1, 1))}{substring($label, 2)}`
   (: Past a couple of dozen entries the noun is repeated more than it is read,
      and at 359 fables it was three times the width of the number it labels. Long
      numbered runs get the bare numeral; short lists keep the word. :)
-  let $terse := count($list) > 24 and every($list, fn { string(.) castable as xs:integer })
+  let $terse := empty($titles) and count($list) > 24
+    and every($list, fn { string(.) castable as xs:integer })
   return map {
     'get': fn($tb, $n) {
       let $page := $n otherwise head($list)
@@ -83,6 +86,7 @@ declare function p:div-pager($div as xs:string, $list) {
     },
     'list': $list,
     'terse': $terse,
+    'titled': exists($titles),
     (: Plural for the heading over the list. A consonant before a final "y" takes
        "-ies", which is what "homily" needs; everything else the corpus divides by
        — book, chapter, oration, psalm, fable, letter — takes a plain "s".
@@ -94,8 +98,10 @@ declare function p:div-pager($div as xs:string, $list) {
       else `{$name}s`,
     (: The heading always spells the division out ("Fables, Fable 7"); only the
        nav list goes terse, where the noun is repeated hundreds of times. :)
-    'format': fn($n) { `{$name} {$n}` },
-    'label': fn($n) { if ($terse) then string($n) else `{$name} {$n}` }
+    'format': fn($n) { $titles?(string($n)) otherwise `{$name} {$n}` },
+    'label': fn($n) {
+      $titles?(string($n)) otherwise (if ($terse) then string($n) else `{$name} {$n}`)
+    }
   }
 };
 

@@ -55,7 +55,7 @@ otherwise unmodified — the GLAUx `<treebank>` XML is already the format
 ## BaseX databases
 
 `just seed` runs, in order: `lsj glaux tei translations-db wiktionary-seed index
-divisions translated pagers normalized`. Each recipe in the `Justfile` creates one
+divisions translated pagers titles normalized`. Each recipe in the `Justfile` creates one
 database with specific indexing options:
 
 - **`lsj`** — the dictionary, plus short-defs (`seed/shortdefs.xq`, `seed/lsj.xq`).
@@ -83,6 +83,7 @@ database with specific indexing options:
   work. Runs after `index` for the same reason `divisions` does.
 - **`pagers`** — stores the hand-curated per-work book lists that
   `p:curated-pager` reads, under `books/` keys (`seed/pagers.xq`).
+- **`titles`** — stores page titles from the tracked `seed/page-titles.tsv` under `titles/` keys (`seed/titles.xq`), which `p:auto-pager` uses to name pages in place of "Fable 32". GLAUx drops the titles its sources give Aesop's fables; the TSV restores them in English, translated from the Greek (and Chambry's French) of [Chambry's edition](https://github.com/OBVIL/fabula-numerica/blob/HEAD/xml/anonymes_chambry.xml) for `tlg0096/tlg002a` and [Halm's, via First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek/blob/master/data/tlg0096/tlg002/tlg0096.tlg002.1st1K-grc1.xml) for `tlg0096/tlg002b`. Both number their fables as GLAUx does. A version Halm gives no title of its own ("Ἄλλως") repeats the one before it, marked "(another version)".
 - **`syntax`** — not part of `just seed`; built by `just syntax` after `glaux`.
   The treebank as nested dependency trees (`repo/syntax.xqm`, `seed/syntax.xq`):
   each `<w>` contains its dependants, so a syntactic search is a path —
