@@ -77,16 +77,18 @@
 	<p class="mb-2 ml-24 text-sm text-gray-500 max-md:hidden">
 		<strong>Pro Tip: </strong> Use ⌘F / Ctrl-F to find a particular author or work.
 	</p>
-	<div class="mb-2 ml-24 flex items-baseline gap-x-4">
-		<label class="font-sans-sc pointer-events-auto flex items-baseline gap-x-2 lowercase">
+	<div class="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 sm:ml-24">
+		<label
+			class="font-sans-sc pointer-events-auto flex items-baseline gap-x-2 whitespace-nowrap lowercase">
 			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideFragments} />
 			hide fragments
 		</label>
-		<label class="font-sans-sc pointer-events-auto flex items-baseline gap-x-2 lowercase">
+		<label
+			class="font-sans-sc pointer-events-auto flex items-baseline gap-x-2 whitespace-nowrap lowercase">
 			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideShort} />
 			hide short works
 		</label>
-		<Button class="pointer-events-auto ml-auto" onclick={expandAll}>
+		<Button class="pointer-events-auto ml-auto whitespace-nowrap" onclick={expandAll}>
 			{expanded ? 'Collapse all' : 'Expand all'}
 		</Button>
 	</div>
