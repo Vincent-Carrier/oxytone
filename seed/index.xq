@@ -24,7 +24,10 @@ for $text in $index?records
       'dialect': $text?8,
       'tokens': $text?12 cast as xs:integer,
       'english-author': $text?14,
-      'english-title': $text?15
+      'english-title': $text?15,
+      (: Collected fragments and testimonia rather than a transmitted text, which
+         the home page can hide. :)
+      'fragmentary': $text?16 = 'true'
     }),
 
 store:write('glaux')

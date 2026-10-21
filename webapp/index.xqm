@@ -45,6 +45,7 @@ declare function idx:work($work) {
   let $pager := p:pager($work?tlg)
   return
     <li>
+      {if ($work?fragmentary) then attribute data-fragmentary {}}
       {if (exists($pager)) then
         <details class="work">
           <summary>{$work?english-title}</summary>

@@ -86,3 +86,12 @@ section.century {
 		}
 	}
 }
+
+/* An author or century left with nothing but fragments goes with them. */
+main.hide-fragments {
+	& ul.works > li[data-fragmentary],
+	& ul.authors > li:not(:has(ul.works > li:not([data-fragmentary]))),
+	& section.century:not(:has(ul.works > li:not([data-fragmentary]))) {
+		display: none;
+	}
+}

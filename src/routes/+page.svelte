@@ -7,6 +7,7 @@
 	let { data }: PageProps = $props()
 
 	let expanded = $state(false)
+	let hideFragments = $state(false)
 
 	const link = 'text-blue-700 underline decoration-2'
 	const ccbysa = 'https://creativecommons.org/licenses/by-sa/4.0/'
@@ -40,7 +41,8 @@
 		oxy<span class="tracking-tighter">tone</span>
 	</h1>
 </hgroup>
-<main class="mx-auto mt-4 mb-12 max-w-4xl px-8 text-gray-800">
+<main
+	class={['mx-auto mt-4 mb-12 max-w-4xl px-8 text-gray-800', hideFragments && 'hide-fragments']}>
 	<div
 		class="card pointer-events-auto mt-8 mb-8 bg-gray-50 p-4 pt-2 text-gray-800 md:ml-24 lg:mx-auto lg:max-w-[60ch]">
 		<h2 class="font-sans-sc font-bold lowercase">About</h2>
@@ -69,10 +71,14 @@
 
 	<div class="ml-24 flex items-baseline">
 		<p class="text-right max-md:hidden">
-			<strong>Pro Tip: </strong> Use ⌘F / Ctrl-F to find a particular author
-			or work.
+			<strong>Pro Tip: </strong> Use ⌘F / Ctrl-F to find a particular author or work.
 		</p>
-		<Button class="pointer-events-auto mb-2 ml-auto" onclick={expandAll}>
+		<label
+			class="font-sans-sc pointer-events-auto mb-2 ml-auto flex items-baseline gap-x-2 lowercase">
+			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideFragments} />
+			hide fragments
+		</label>
+		<Button class="pointer-events-auto mb-2 ml-4" onclick={expandAll}>
 			{expanded ? 'Collapse all' : 'Expand all'}
 		</Button>
 	</div>
