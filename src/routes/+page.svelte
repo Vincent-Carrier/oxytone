@@ -61,7 +61,7 @@
 		</p>
 	</div>
 	<div class="mb-12 flex justify-center md:ml-24 lg:mx-auto lg:max-w-[60ch]">
-		<Button href="/search" class="border border-blue-700 px-2">
+		<Button href="/search" class="pointer-events-auto border border-blue-700 px-2">
 			<SearchIcon />
 			corpus search
 		</Button>
