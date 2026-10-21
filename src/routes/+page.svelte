@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$/lib/components/button.svelte'
+	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
 	import type { PageProps } from './$types'
 	import './styles.css'
 
@@ -41,7 +42,7 @@
 </hgroup>
 <main class="mx-auto mt-4 mb-12 max-w-4xl px-8 text-gray-800">
 	<div
-		class="card pointer-events-auto mt-8 mb-24 bg-gray-50 p-4 pt-2 text-gray-800 md:ml-24 lg:mx-auto lg:max-w-[60ch]">
+		class="card pointer-events-auto mt-8 mb-4 bg-gray-50 p-4 pt-2 text-gray-800 md:ml-24 lg:mx-auto lg:max-w-[60ch]">
 		<h2 class="font-sans-sc font-bold lowercase">About</h2>
 		<p>
 			Oxytone is a web application that aims to provide a comprehensive reading environment
@@ -59,10 +60,17 @@
 			>.
 		</p>
 	</div>
+	<div class="mb-24 md:ml-24 lg:mx-auto lg:max-w-[60ch]">
+		<Button href="/search" class="border border-blue-700 px-2">
+			<SearchIcon />
+			corpus search
+		</Button>
+	</div>
 
 	<div class="ml-24 flex items-baseline">
 		<p class="text-right max-md:hidden">
-			<strong>Pro Tip: </strong> Use Cmd-F / Ctrl-F to search through the corpus.
+			<strong>Pro Tip: </strong> Use <kbd>⌘F</kbd> / <kbd>Ctrl F</kbd> to find a particular author
+			or work.
 		</p>
 		<Button class="pointer-events-auto mb-2 ml-auto" onclick={expandAll}>
 			{expanded ? 'Collapse all' : 'Expand all'}
