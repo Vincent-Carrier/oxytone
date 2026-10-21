@@ -212,6 +212,8 @@
 						}
 					} />
 			</label>
+		</div>
+		<div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
 			<!-- A work dated across two centuries counts for both, so "from" and "to"
 			can name the same century. -->
 			{#each ['from', 'to'] as bound (bound)}
