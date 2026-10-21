@@ -7,7 +7,7 @@
 	let { data }: PageProps = $props()
 
 	let expanded = $state(false)
-	let hideFragments = $state(false)
+	let hideFragments = $state(true)
 	let hideShort = $state(true)
 
 	const link = 'text-blue-700 underline decoration-2'
@@ -74,21 +74,19 @@
 		</Button>
 	</div>
 
-	<div class="ml-24 flex items-baseline">
-		<p class="text-right max-md:hidden">
-			<strong>Pro Tip: </strong> Use ⌘F / Ctrl-F to find a particular author or work.
-		</p>
-		<label
-			class="font-sans-sc pointer-events-auto mb-2 ml-auto flex items-baseline gap-x-2 lowercase">
+	<p class="mb-2 ml-24 text-sm text-gray-500 max-md:hidden">
+		<strong>Pro Tip: </strong> Use ⌘F / Ctrl-F to find a particular author or work.
+	</p>
+	<div class="mb-2 ml-24 flex items-baseline gap-x-4">
+		<label class="font-sans-sc pointer-events-auto flex items-baseline gap-x-2 lowercase">
 			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideFragments} />
 			hide fragments
 		</label>
-		<label
-			class="font-sans-sc pointer-events-auto mb-2 ml-4 flex items-baseline gap-x-2 lowercase">
+		<label class="font-sans-sc pointer-events-auto flex items-baseline gap-x-2 lowercase">
 			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideShort} />
 			hide short works
 		</label>
-		<Button class="pointer-events-auto mb-2 ml-4" onclick={expandAll}>
+		<Button class="pointer-events-auto ml-auto" onclick={expandAll}>
 			{expanded ? 'Collapse all' : 'Expand all'}
 		</Button>
 	</div>
