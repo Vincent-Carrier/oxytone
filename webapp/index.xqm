@@ -1,9 +1,10 @@
 module namespace idx = "oxytone/index";
 import module namespace p = "paginate";
 
-(: The corpus index: every work of substance, grouped by century and then author.
-   Works below 2000 tokens are left out — mostly fragments and spurious
-   attributions, which crowd out the texts anyone came to read. :)
+(: The corpus index: every work, grouped by century and then author. Works of 2000
+   tokens or fewer are marked short — mostly fragments and spurious attributions,
+   which crowd out the texts anyone came to read, so the home page hides them by
+   default. :)
 declare %rest:path("")
         %rest:GET
         %output:method("html")
@@ -14,7 +15,6 @@ declare %rest:path("")
     (: The store also holds LSJ shortdefs (Greek lemma -> gloss string), so
        skip anything that isn't a work-metadata map. :)
     where $work instance of map(*)
-    where $work?tokens > 2000
     group by $date := $work?date
     order by $date
     (: GLAUx dates are signed years, negative for BC. Rounded to the century and
@@ -46,6 +46,7 @@ declare function idx:work($work) {
   return
     <li>
       {if ($work?fragmentary) then attribute data-fragmentary {}}
+      {if ($work?tokens <= 2000) then attribute data-short {}}
       {if (exists($pager)) then
         <details class="work">
           <summary>{$work?english-title}</summary>

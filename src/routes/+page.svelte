@@ -8,6 +8,7 @@
 
 	let expanded = $state(false)
 	let hideFragments = $state(false)
+	let hideShort = $state(true)
 
 	const link = 'text-blue-700 underline decoration-2'
 	const ccbysa = 'https://creativecommons.org/licenses/by-sa/4.0/'
@@ -42,7 +43,11 @@
 	</h1>
 </hgroup>
 <main
-	class={['mx-auto mt-4 mb-12 max-w-4xl px-8 text-gray-800', hideFragments && 'hide-fragments']}>
+	class={[
+		'mx-auto mt-4 mb-12 max-w-4xl px-8 text-gray-800',
+		hideFragments && 'hide-fragments',
+		hideShort && 'hide-short'
+	]}>
 	<div
 		class="card pointer-events-auto mt-8 mb-8 bg-gray-50 p-4 pt-2 text-gray-800 md:ml-24 lg:mx-auto lg:max-w-[60ch]">
 		<h2 class="font-sans-sc font-bold lowercase">About</h2>
@@ -77,6 +82,11 @@
 			class="font-sans-sc pointer-events-auto mb-2 ml-auto flex items-baseline gap-x-2 lowercase">
 			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideFragments} />
 			hide fragments
+		</label>
+		<label
+			class="font-sans-sc pointer-events-auto mb-2 ml-4 flex items-baseline gap-x-2 lowercase">
+			<input type="checkbox" class="translate-y-[2px]" bind:checked={hideShort} />
+			hide short works
 		</label>
 		<Button class="pointer-events-auto mb-2 ml-4" onclick={expandAll}>
 			{expanded ? 'Collapse all' : 'Expand all'}

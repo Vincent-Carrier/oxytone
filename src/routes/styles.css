@@ -87,11 +87,20 @@ section.century {
 	}
 }
 
-/* An author or century left with nothing but fragments goes with them. */
-main.hide-fragments {
-	& ul.works > li[data-fragmentary],
-	& ul.authors > li:not(:has(ul.works > li:not([data-fragmentary]))),
-	& section.century:not(:has(ul.works > li:not([data-fragmentary]))) {
+/* An author or century left with no work to show goes with its works. CSS cannot
+   ask whether a work is displayed, so each combination of toggles spells out
+   which works remain. */
+main {
+	&.hide-fragments ul.works > li[data-fragmentary],
+	&.hide-short ul.works > li[data-short],
+	&.hide-fragments:not(.hide-short)
+		:is(ul.authors > li, section.century):not(:has(ul.works > li:not([data-fragmentary]))),
+	&.hide-short:not(.hide-fragments)
+		:is(ul.authors > li, section.century):not(:has(ul.works > li:not([data-short]))),
+	&.hide-fragments.hide-short
+		:is(ul.authors > li, section.century):not(
+			:has(ul.works > li:not([data-fragmentary], [data-short]))
+		) {
 		display: none;
 	}
 }
