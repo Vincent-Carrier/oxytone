@@ -50,11 +50,11 @@ declare function idx:work($work) {
       {if ($work?tokens <= 2000) then attribute data-short {}}
       {if (exists($pager)) then (
         (: Paged works open on their first page; the rest of the pages wait in a
-           tooltip, shown on hover or by tapping the page count. As square as four
+           tooltip, shown on hover or by tapping the page count. As square as three
            columns allow, past which the tooltip grows down and scrolls. :)
         let $id := `pages-{translate($work?tlg, '/', '-')}`
         let $n := count($pager?list)
-        let $cols := min((4, ceiling(math:sqrt($n))))
+        let $cols := min((3, ceiling(math:sqrt($n))))
         return (
           <a data-sveltekit-preload-code=""
              href="{`read/{$work?tlg}/{head($pager?list)}`}">{$work?english-title}</a>,
@@ -62,7 +62,15 @@ declare function idx:work($work) {
           <ol class="pages" id="{$id}" popover="" style="{`--rows: {ceiling($n div $cols)}`}">
           {for $n in $pager?list
             return <li>
-              <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}/{$n}`}">{$pager?format($n)}</a>
+              {
+                (: Long titles are cut short with an ellipsis; the full one is kept
+                   for hover. :)
+                let $label := $pager?format($n)
+                return <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}/{$n}`}">{
+                  if (string-length($label) > 30) then attribute title {$label},
+                  $label
+                }</a>
+              }
             </li>}
           </ol>
         )
