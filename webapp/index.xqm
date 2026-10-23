@@ -50,11 +50,11 @@ declare function idx:work($work) {
       {if ($work?tokens <= 2000) then attribute data-short {}}
       {if (exists($pager)) then (
         (: Paged works open on their first page; the rest of the pages wait in a
-           tooltip, shown on hover or by tapping the page count. Columns of up to
-           twelve pages, at most three of them, before the tooltip scrolls. :)
+           tooltip, shown on hover or by tapping the page count. As square as four
+           columns allow, past which the tooltip grows down and scrolls. :)
         let $id := `pages-{translate($work?tlg, '/', '-')}`
         let $n := count($pager?list)
-        let $cols := min((3, ceiling($n div 12)))
+        let $cols := min((4, ceiling(math:sqrt($n))))
         return (
           <a data-sveltekit-preload-code=""
              href="{`read/{$work?tlg}/{head($pager?list)}`}">{$work?english-title}</a>,

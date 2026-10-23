@@ -108,10 +108,10 @@ section.century {
 				position-area: bottom span-right;
 				position-try-fallbacks: flip-block;
 				grid-template-rows: repeat(var(--rows), auto);
-				@apply elevated z-20 m-0 max-h-72 w-max max-w-[min(32rem,90vw)] list-none grid-flow-col gap-x-4 overflow-y-auto bg-white px-2 py-1 indent-0 text-xs;
+				@apply elevated z-20 m-0 max-h-72 w-max max-w-[90vw] list-none grid-flow-col gap-x-4 overflow-y-auto bg-white px-2 py-1 indent-0 text-xs;
 
 				& li {
-					@apply py-0.5 capitalize;
+					@apply max-w-56 py-0.5 capitalize;
 				}
 			}
 
