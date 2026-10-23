@@ -39,6 +39,27 @@ section.century {
 				@apply border-b-1;
 			}
 
+			/* Slides the works open and shut. Browsers without interpolate-size
+			   snap, as before. */
+			interpolate-size: allow-keywords;
+
+			&::details-content {
+				block-size: 0;
+				overflow-y: clip;
+			}
+
+			&[open]::details-content {
+				block-size: auto;
+			}
+
+			@variant motion-safe {
+				&::details-content {
+					transition:
+						block-size 200ms ease-out,
+						content-visibility 200ms allow-discrete;
+				}
+			}
+
 			& * {
 				@apply pointer-events-auto;
 			}
