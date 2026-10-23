@@ -100,15 +100,24 @@ section.century {
 
 			/* A popover, so a tap on the count opens it in the top layer, out of the author's
 			   clipped details content and the columns. Hover shows it too, flush against
-			   the work so the pointer can cross over. */
+			   the work so the pointer can cross over.
+
+			   The margin on its open side keeps it off the window's edge: it counts
+			   towards the fit, so a tooltip that would run within 1rem of the right
+			   edge flips to open leftwards instead, and the flip moves the margin to
+			   the left. */
 			& ol.pages {
 				position: fixed;
 				inset: auto;
 				position-anchor: --work;
 				position-area: bottom span-right;
-				position-try-fallbacks: flip-block;
+				position-try-fallbacks:
+					flip-inline,
+					flip-block,
+					flip-block flip-inline;
 				grid-template-rows: repeat(var(--rows), auto);
 				@apply elevated z-20 m-0 max-h-72 w-max max-w-[90vw] list-none grid-flow-col gap-x-4 overflow-y-auto bg-white px-2 py-1 indent-0 text-xs;
+				margin-right: 1rem;
 
 				& li {
 					@apply max-w-56 truncate py-0.5 capitalize;
