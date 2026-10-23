@@ -6,7 +6,7 @@
 
 	let { data }: PageProps = $props()
 
-	let expanded = $state(false)
+	let expanded = $state(true)
 	let hideFragments = $state(true)
 	let hideShort = $state(true)
 

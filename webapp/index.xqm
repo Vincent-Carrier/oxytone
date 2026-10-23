@@ -31,7 +31,7 @@ declare %rest:path("")
         group by $author := $author-in-date?english-author
           return
             <li>
-              <details class="author">
+              <details class="author" open="">
                 <summary><span>{$author}</span></summary>
                 <ul class="works">
                   {for $work in $author-in-date return idx:work($work)}
