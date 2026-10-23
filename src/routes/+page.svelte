@@ -113,7 +113,7 @@
 			>.
 		</p>
 	</div>
-	<div class="space-y-2">
+	<div class="card space-y-2 bg-gray-50 p-4 text-gray-600">
 		<div>
 			<h3 class="font-bold">
 				<a href="https://github.com/alekkeersmaekers/glaux" target="_blank" class={link}
