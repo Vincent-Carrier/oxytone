@@ -1414,8 +1414,8 @@ GLAUX_TEXT_ID	TLG	STARTDATA	ENDDATE	AUTHOR_STANDARD	TITLE_STANDARD	GENRE_STANDAR
 1993	0094-001	201	400	Pseudo-Plutarchus	De fluviis	Geography		First1K	CC BY-SA 4.0	XML	7438	518	Pseudo-Plutarch	On Rivers	false
 1994	0094-003	201	400	Pseudo-Plutarchus	Placita philosophorum	History		Perseus	CC BY-SA 4.0	XML	17532	986 / 6543	Pseudo-Plutarch	Opinions of the Philosophers	false
 1996	0647-001	201	400	Triphiodorus	Ἅλωσις Ἰλίου	Epic poetry	Ionic/Epic	Perseus	CC BY-SA 4.0	XML	4840	1034	Triphiodorus	The Taking of Ilios	false
-2065	0096-002a	-800	800	Aesopus et Aesopica	Fabulae	Narrative		https://obvil.sorbonne-universite.fr/corpus/fabula-numerica/anonymes_chambry	CC BY-NC-ND 3.0	TXT	80361		Aesop and Aesopica	Fables	false
-2066	0096-002b	-800	800	Aesopus et Aesopica	Fabulae	Narrative		First1K	CC BY-SA 4.0	XML	48460		Aesop and Aesopica	Fables	false
+2065	0096-002a	-800	800	Aesopus et Aesopica	Fabulae	Narrative		https://obvil.sorbonne-universite.fr/corpus/fabula-numerica/anonymes_chambry	CC BY-NC-ND 3.0	TXT	80361		Aesop and Aesopica	Fables (Chambry)	false
+2066	0096-002b	-800	800	Aesopus et Aesopica	Fabulae	Narrative		First1K	CC BY-SA 4.0	XML	48460		Aesop and Aesopica	Fables (Halm)	false
 2068	2003-001	301	400	Flavius Claudius Julianus Imperator	Ἐγκώμιον εἰς τὸν αὐτοκράτορα Κωνστάντιον	Oratory		Perseus	CC BY-SA 4.0	XML	13052	6001	Emperor Julian	Praise of the Emperor Constantius	false
 2069	2236-001	301	400	Paeanius	Breviarium ab urbe condita	History		First1K	CC BY-SA 4.0	XML	26295	8548	Paeanius	Abridgment from the Founding of the City	false
 2070	4029-001	501	600	Procopius	De bellis	History		http://remacle.org	NA	TXT	252560	5796	Procopius	On the Wars	false
