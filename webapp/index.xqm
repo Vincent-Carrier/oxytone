@@ -31,7 +31,7 @@ declare %rest:path("")
         group by $author := $author-in-date?english-author
           return
             <li>
-              <details class="author" open="">
+              <details class="author">
                 <summary><span>{$author}</span></summary>
                 <ul class="works">
                   {for $work in $author-in-date return idx:work($work)}
@@ -50,18 +50,22 @@ declare function idx:work($work) {
       {if ($work?tokens <= 2000) then attribute data-short {}}
       {if (exists($pager)) then (
         (: Paged works open on their first page; the rest of the pages wait in a
-           tooltip, which the count marks as there. :)
-        <a class="paged" data-sveltekit-preload-code=""
-           href="{`read/{$work?tlg}/{head($pager?list)}`}">
-          {$work?english-title}
-          <small class="page-count">{count($pager?list)}</small>
-        </a>,
-        <ol class="pages">
-        {for $n in $pager?list
-          return <li>
-            <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}/{$n}`}">{$pager?format($n)}</a>
-          </li>}
-        </ol>
+           tooltip, shown on hover or by tapping the page count. Columns of up to
+           twelve pages, at most three of them, before the tooltip scrolls. :)
+        let $id := `pages-{translate($work?tlg, '/', '-')}`
+        let $n := count($pager?list)
+        let $cols := min((3, ceiling($n div 12)))
+        return (
+          <a data-sveltekit-preload-code=""
+             href="{`read/{$work?tlg}/{head($pager?list)}`}">{$work?english-title}</a>,
+          <button class="page-count" popovertarget="{$id}">{$n}</button>,
+          <ol class="pages" id="{$id}" popover="" style="{`--rows: {ceiling($n div $cols)}`}">
+          {for $n in $pager?list
+            return <li>
+              <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}/{$n}`}">{$pager?format($n)}</a>
+            </li>}
+          </ol>
+        )
       ) else
         (: Works short enough to read whole link straight to the text. ?tlg is
            already the full URN, suffix included — see urn:work. :)

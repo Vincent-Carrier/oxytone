@@ -90,32 +90,33 @@ section.century {
 			}
 
 			& > li {
+				anchor-name: --work;
 				anchor-scope: --work;
 			}
 
-			& a.paged {
-				anchor-name: --work;
-
-				& .page-count {
-					@apply ml-1.5 rounded-full bg-gray-200 px-1.5 py-px text-xs text-gray-600 tabular-nums;
-				}
+			& .page-count {
+				@apply ml-1.5 cursor-pointer rounded-full bg-gray-200 px-1.5 py-px indent-0 text-xs text-gray-600 tabular-nums;
 			}
 
-			/* Fixed, so the tooltip escapes the author's clipped details content and the
-			   columns. It sits flush against the link, so the pointer can cross over. */
+			/* A popover, so a tap on the count opens it in the top layer, out of the author's
+			   clipped details content and the columns. Hover shows it too, flush against
+			   the work so the pointer can cross over. */
 			& ol.pages {
 				position: fixed;
+				inset: auto;
 				position-anchor: --work;
 				position-area: bottom span-right;
 				position-try-fallbacks: flip-block;
-				@apply z-20 hidden max-h-72 w-72 list-none grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-2 overflow-y-auto rounded border border-gray-300 bg-white px-2 py-1 indent-0 text-xs shadow-md;
+				grid-template-rows: repeat(var(--rows), auto);
+				@apply z-20 m-0 max-h-72 w-max max-w-[min(32rem,90vw)] list-none grid-flow-col gap-x-4 overflow-y-auto rounded border border-gray-300 bg-white px-2 py-1 indent-0 text-xs shadow-md;
 
 				& li {
 					@apply py-0.5 capitalize;
 				}
 			}
 
-			& li:is(:hover, :focus-within) > ol.pages {
+			& li:hover > ol.pages,
+			& ol.pages:popover-open {
 				@apply grid;
 			}
 		}
