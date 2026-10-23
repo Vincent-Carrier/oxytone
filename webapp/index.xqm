@@ -48,17 +48,21 @@ declare function idx:work($work) {
     <li>
       {if ($work?fragmentary) then attribute data-fragmentary {}}
       {if ($work?tokens <= 2000) then attribute data-short {}}
-      {if (exists($pager)) then
-        <details class="work">
-          <summary>{$work?english-title}</summary>
-          <ol class="pages">
-          {for $n in $pager?list
-            return <li>
-              <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}/{$n}`}">{$pager?format($n)}</a>
-            </li>}
-          </ol>
-        </details>
-      else
+      {if (exists($pager)) then (
+        (: Paged works open on their first page; the rest of the pages wait in a
+           tooltip, which the count marks as there. :)
+        <a class="paged" data-sveltekit-preload-code=""
+           href="{`read/{$work?tlg}/{head($pager?list)}`}">
+          {$work?english-title}
+          <small class="page-count">{count($pager?list)}</small>
+        </a>,
+        <ol class="pages">
+        {for $n in $pager?list
+          return <li>
+            <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}/{$n}`}">{$pager?format($n)}</a>
+          </li>}
+        </ol>
+      ) else
         (: Works short enough to read whole link straight to the text. ?tlg is
            already the full URN, suffix included — see urn:work. :)
         <a data-sveltekit-preload-code="" href="{`read/{$work?tlg}`}">{$work?english-title}</a>}

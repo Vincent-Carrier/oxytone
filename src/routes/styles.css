@@ -89,20 +89,34 @@ section.century {
 				@apply text-blue-600;
 			}
 
-			& li:has(details) {
-				@apply list-none;
+			& > li {
+				anchor-scope: --work;
 			}
 
-			& details.work {
-				@apply break-inside-avoid;
+			& a.paged {
+				anchor-name: --work;
 
-				& ol {
-					@apply list-dash pl-2 text-xs;
+				& .page-count {
+					@apply ml-1.5 rounded-full bg-gray-200 px-1.5 py-px text-xs text-gray-600 tabular-nums;
 				}
+			}
+
+			/* Fixed, so the tooltip escapes the author's clipped details content and the
+			   columns. It sits flush against the link, so the pointer can cross over. */
+			& ol.pages {
+				position: fixed;
+				position-anchor: --work;
+				position-area: bottom span-right;
+				position-try-fallbacks: flip-block;
+				@apply z-20 hidden max-h-72 w-72 list-none grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-2 overflow-y-auto rounded border border-gray-300 bg-white px-2 py-1 indent-0 text-xs shadow-md;
 
 				& li {
-					@apply capitalize;
+					@apply py-0.5 capitalize;
 				}
+			}
+
+			& li:is(:hover, :focus-within) > ol.pages {
+				@apply grid;
 			}
 		}
 	}
