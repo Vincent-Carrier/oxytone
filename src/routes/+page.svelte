@@ -96,7 +96,7 @@
 </main>
 
 <footer
-	class="mx-auto mt-4 mb-12 grid max-w-4xl gap-x-12 gap-y-4 px-8 text-sm sm:pl-32 text-gray-700 md:grid-cols-2">
+	class="mx-auto mt-4 mb-12 grid max-w-4xl gap-x-12 gap-y-4 px-8 text-sm text-gray-700 sm:pl-32 md:grid-cols-[1fr_2fr]">
 	<div>
 		<h2 class="font-sans-sc font-bold lowercase">Sources</h2>
 		<p>
