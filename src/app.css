@@ -120,7 +120,7 @@
 }
 
 @utility elevated {
-	@apply rounded-sm border-1 border-r-4 border-b-3 border-gray-400;
+	@apply rounded-sm border-1 border-gray-300 shadow-md;
 }
 
 @layer base {

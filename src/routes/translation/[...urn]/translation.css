@@ -149,7 +149,7 @@
 		   would be easy to misread — the offset stays independent of the rotation. */
 		& .note-tail {
 			@apply pointer-events-none absolute size-2.5 rotate-45;
-			@apply -ml-[0.3125rem] border-1 border-gray-400 bg-white;
+			@apply -ml-[0.3125rem] border-1 border-gray-300 bg-white;
 
 			/* Below the box by default, since a note sits above its marker when there
 			   is room. Only the two outward-facing edges keep their border, so no
