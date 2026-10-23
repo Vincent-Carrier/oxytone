@@ -10,6 +10,7 @@
 	import OfflineIcon from '~icons/heroicons/signal-slash-16-solid'
 	import { treebankFor } from '#lib/treebank.js'
 	import { toggleSmoothBreathing } from '#lib/word.js'
+	import type { Attachment } from 'svelte/attachments'
 
 	// `tools` turns off the reading aids, for a page that has no treebank to apply
 	// them to: flashcards builds a deck out of selected words, and the
@@ -21,7 +22,31 @@
 	// `centered` lines the bar's contents up with a page laid out as a centred
 	// `max-w-4xl px-4 sm:px-8` column, such as search, instead of with the reading
 	// margin, by laying them out in the same box.
-	let { tools = true, centered = false }: { tools?: boolean; centered?: boolean } = $props()
+	//
+	// `column` names the reading column the bar's contents start in line with.
+	// At xl that column is centred in whatever width the sidebar leaves it, which
+	// CSS in the bar cannot see, so its offset is measured instead.
+	let {
+		tools = true,
+		centered = false,
+		column
+	}: { tools?: boolean; centered?: boolean; column?: string } = $props()
+
+	let columnX = $state(0)
+
+	const alignToColumn: Attachment<HTMLElement> = bar => {
+		if (!column) return
+		const measure = () => {
+			let col = document.querySelector(column)
+			columnX = col ? col.getBoundingClientRect().left - bar.getBoundingClientRect().left : 0
+		}
+		measure()
+		// The column is prose-width in a serif, so it moves once the font arrives.
+		document.fonts.ready.then(measure)
+		const ro = new ResizeObserver(measure)
+		ro.observe(bar)
+		return () => ro.disconnect()
+	}
 
 	function toggleSmoothBreathings(val: boolean) {
 		// From the index, so a long text is not re-queried on every toggle. The
@@ -38,9 +63,13 @@ centred page can confine them to its own column. -->
 <nav
 	class="font-sans-sc sticky top-0 z-50 border-b border-gray-300 bg-gray-50 text-sm print:hidden">
 	<div
+		{@attach alignToColumn}
+		style:--column-x="{columnX}px"
 		class={[
 			'flex items-baseline gap-x-2 py-1',
-			centered ? 'mx-auto max-w-4xl px-4 sm:px-8' : 'pr-4 pl-[var(--padded-margin-w)]',
+			centered
+				? 'mx-auto max-w-4xl px-4 sm:px-8'
+				: 'pr-4 pl-[calc(var(--column-x)+var(--padded-margin-w))]',
 			// On mobile the button labels go sr-only, which breaks both axes of the
 			// desktop layout: baseline alignment centres the icons on a text baseline
 			// that is no longer there (leaving them riding high in the bar), and gap-x-2

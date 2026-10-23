@@ -154,7 +154,7 @@
 
 <div class="flex h-screen flex-col print:h-auto">
 	<!-- No reading tools: they all act on treebank words this page does not have. -->
-	<Nav tools={false} />
+	<Nav tools={false} column=".translation" />
 	<!-- The scroll container, rather than the article inside it. The article is a
 	centred prose-width column (max-w-prose, xl:mx-auto), so when it scrolled
 	itself the scrollbar was drawn at the right edge of that column — floating in

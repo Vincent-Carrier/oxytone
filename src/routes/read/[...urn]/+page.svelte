@@ -169,7 +169,7 @@
 <AskPopover bind:this={popover} />
 
 <div class="flex h-screen flex-col print:h-auto" onlemma={ev => (lemma = ev.detail.lemma)}>
-	<Nav />
+	<Nav column="#tb-content" />
 	<div class="flex overflow-y-auto">
 		<article
 			id="treebank"
