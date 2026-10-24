@@ -1,4 +1,6 @@
 import type { PageLoad } from './$types'
+import { dev } from '$app/env'
+import { error as httpError } from '@sveltejs/kit'
 import { HTTPError } from 'ky'
 import { basex } from '#lib/api.js'
 
@@ -28,6 +30,9 @@ let vocabulary: Promise<Vocabulary> | undefined
 // bookmarked and stepped back through. Only the h.* and d.* fields describe one —
 // a scope or page alone is not a search, and the endpoint would refuse it.
 export const load: PageLoad = async ({ url }) => {
+	// The droplet's page cache can't hold the syntax DB, so a search that runs past
+	// the hit cap takes over 30 s there. Caddy refuses /basex/search* as well.
+	if (!dev) httpError(404, 'Not found')
 	// Forgotten on failure, or one dropped request would break the form until reload.
 	vocabulary ??= basex
 		.get('search/vocabulary')

@@ -2,6 +2,7 @@
 	import Button from '$/lib/components/button.svelte'
 	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
 	import type { PageProps } from './$types'
+	import { dev } from '$app/env'
 	import './styles.css'
 
 	let { data }: PageProps = $props()
@@ -64,15 +65,17 @@
 				href="https://github.com/sponsors/Vincent-Carrier"
 				target="_blank"
 				class="text-blue-700 underline decoration-2">looking for sponsors</a
-			>.
+			>. Sponsorships would enable new features, such as semantic corpus search.
 		</p>
 	</div>
-	<div class="mb-12 flex justify-center md:ml-24 lg:mx-auto lg:max-w-[60ch]">
-		<Button href="/search" class="pointer-events-auto border border-blue-700 px-2">
-			<SearchIcon />
-			corpus search
-		</Button>
-	</div>
+	{#if dev}
+		<div class="mb-12 flex justify-center md:ml-24 lg:mx-auto lg:max-w-[60ch]">
+			<Button href="/search" class="pointer-events-auto border border-blue-700 px-2">
+				<SearchIcon />
+				corpus search
+			</Button>
+		</div>
+	{/if}
 
 	<p class="mb-2 ml-24 text-sm text-gray-500 max-md:hidden">
 		<strong>Pro Tip: </strong> Use ⌘F / Ctrl-F to find a particular author or work.

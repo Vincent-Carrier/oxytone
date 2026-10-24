@@ -9,6 +9,12 @@
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src *; frame-ancestors 'self'; base-uri 'self'"
 	}
 
+	# Corpus search is development-only (see src/routes/search/+page.ts): a search
+	# that runs past its hit cap takes over 30 s on the droplet.
+	handle /basex/search* {
+		respond 404
+	}
+
 	handle_path /basex/* {
 		reverse_proxy localhost:8080
 	}

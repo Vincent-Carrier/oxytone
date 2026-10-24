@@ -11,6 +11,7 @@
 	import { treebankFor } from '#lib/treebank.js'
 	import { toggleSmoothBreathing } from '#lib/word.js'
 	import type { Attachment } from 'svelte/attachments'
+	import { dev } from '$app/env'
 
 	// `tools` turns off the reading aids, for a page that has no treebank to apply
 	// them to: flashcards builds a deck out of selected words, and the
@@ -99,10 +100,12 @@ centred page can confine them to its own column. -->
 				{/snippet}
 			</Tooltip>
 		{/if}
-		<Button href="/search">
-			<SearchIcon />
-			<span class="max-sm:sr-only">search</span>
-		</Button>
+		{#if dev}
+			<Button href="/search">
+				<SearchIcon />
+				<span class="max-sm:sr-only">search</span>
+			</Button>
+		{/if}
 		{#if tools}
 			<Tooltip>
 				<!-- FlashcardsButton renders buttons of its own, so the tooltip anchors to a
