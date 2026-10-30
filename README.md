@@ -40,7 +40,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/data-pipeline.md](doc
 
 Follow the installation instructions on their respective websites:
 
-- [`basex`](https://basex.org/download/): XML database
+- [`basex`](https://basex.org/download/): XML database (13 or later, which needs Java 21)
 - [`pnpm`](https://pnpm.io/installation): JavaScript package manager
 - [`just`](https://just.systems/man/en/packages.html): Task runner
 - [Saxon-HE](https://github.com/Saxonica/Saxon-HE/): XSLT processor for BaseX (this can be installed automatically with `just saxon`)

@@ -80,7 +80,7 @@ declare
   %rest:path("/plain/{$author}/{$work-page=.+}")
   %output:method("html")
   function pl:get-page($author, $work-page) {
-    let $wp := urn:work-page($work-page)
-    let $tb := n:get-normalized($author, $wp?work, $wp?page)
+    let ${ $work, $page } := urn:work-page($work-page)
+    let $tb := n:get-normalized($author, $work, $page)
     return xslt:transform($tb, $pl:xslt)
 };

@@ -16,5 +16,5 @@ import module namespace r = 'oxytone/read' at '../webapp/read.xqm';
 
 for $path in db:list('glaux')
   let $work := urn:work($path)
-  let $parts := tokenize($work, '/')
-  return db:put('normalized', r:render(n:get-normalized($parts[1], $parts[2])), $work)
+  let $( $author, $id ) := tokenize($work, '/')
+  return db:put('normalized', r:render(n:get-normalized($author, $id)), $work)

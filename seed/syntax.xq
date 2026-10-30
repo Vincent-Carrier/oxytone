@@ -13,5 +13,5 @@ for $path in db:list('glaux')
   let $file := $dir || '/' || $path
   return (
     file:create-dir(file:parent($file)),
-    file:write($file, syn:unflat(db:get('glaux', $path)), { 'indent': 'no' })
+    file:write($file, syn:unflat(db:get('glaux', $path)), { 'indent': false() })
   )

@@ -26,7 +26,7 @@ declare
         </record>
       }</csv>
     let $body := csv:serialize($rows,
-      { 'field-delimiter': codepoints-to-string(9), 'header': false() })
+      { 'separator': codepoints-to-string(9), 'header': false() })
     let $directives := string-join((
       '#separator:Tab',
       '#html:true',

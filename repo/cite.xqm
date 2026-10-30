@@ -91,9 +91,7 @@ declare function c:near($ref as xs:string, $refs as xs:string*) as xs:boolean {
     return
       if (count($parts) = 0) then false()
       else
-        let $prefix := string($parts[@nr = 1])
-        let $num := xs:integer($parts[@nr = 2])
-        let $suffix := string($parts[@nr = 3])
+        let $( $prefix, $num, $suffix ) := $parts ! string()
         return some $back in 1 to 10
-          satisfies `{$prefix}{$num - $back}{$suffix}` = $refs
+          satisfies `{$prefix}{xs:integer($num) - $back}{$suffix}` = $refs
 };

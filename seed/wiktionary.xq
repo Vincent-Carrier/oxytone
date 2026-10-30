@@ -10,14 +10,16 @@
    out as 'glaux'). :)
 let $_ := store:read('lsj_shortdefs')
 let $f := file:read-text('seed/wiktionary-defs.tsv', 'utf-8', true())
-let $defs := csv:parse($f, {'header': true(), 'separator': 'tab', 'format': 'xquery'})
+let $defs := csv:parse($f, {'header': true(), 'separator': 'tab', 'format': 'w3', 'quotes': false()})
 (: Group by lemma up front: a lemma can hold several parts of speech (623 do),
    and a per-lemma filter over ~21k records would be quadratic. :)
-let $bylemma := map:build($defs?records, key := fn { ?1 })
+let $bylemma := map:build($defs?rows, key := fn { ?1 })
 for $lemma in map:keys($bylemma)
   let $rows := $bylemma($lemma)
   return store:put(`wikt/{$lemma}`, array {
-    for $r in $rows return { 'pos': $r?2, 'def': $r?3 }
+    for $r in $rows
+    let $[ $_, $pos, $def ] := $r
+    return { 'pos': $pos, 'def': $def }
   }),
 
 store:write('lsj_shortdefs')

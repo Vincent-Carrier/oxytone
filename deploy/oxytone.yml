@@ -21,10 +21,10 @@
     # write-through render cache the server accumulates at runtime.
     data_dir: /opt/oxytone/data
     oxytone_domain: oxytone.xyz
-    basex_version: "12.4"
+    basex_version: "13.0"
     saxon_version: "12-5"
     node_major: "24"
-    # Derived: BaseX release zips are named like BaseX124.zip for 12.4.
+    # Derived: BaseX release zips are named like BaseX130.zip for 13.0.
     basex_zip: "BaseX{{ basex_version | replace('.', '') }}.zip"
 
   tasks:
@@ -143,6 +143,19 @@
         mode: "0644"
       register: basex_download
 
+    # Unpacking over another version would leave its jars in lib/ beside the new
+    # ones (Jetty among them), so a version change starts from an empty home.
+    - name: Check for the BaseX version's jar
+      stat:
+        path: "{{ basex_home }}/lib/basex-api-{{ basex_version }}.jar"
+      register: basex_jar
+
+    - name: Remove another BaseX version
+      file:
+        path: "{{ basex_home }}"
+        state: absent
+      when: not basex_jar.stat.exists
+
     - name: Unpack BaseX
       # The zip has a top-level basex/ prefix, so extracting into app_dir lands it
       # at {{ app_dir }}/basex — which is exactly basex_home. (unzip has no
@@ -152,7 +165,7 @@
         src: "/tmp/{{ basex_zip }}"
         dest: "{{ app_dir }}"
         remote_src: true
-        creates: "{{ basex_home }}/bin/basexhttp"
+        creates: "{{ basex_home }}/lib/basex-api-{{ basex_version }}.jar"
 
     - name: Ensure BaseX scripts are executable
       file:
@@ -239,7 +252,6 @@
           IGNORECERT = false
           TIMEOUT = 30
           KEEPALIVE = 600
-          PARALLEL = 8
           LOG = data
           LOGMSGMAXLEN = 1000
 
@@ -248,13 +260,11 @@
           GZIP = false
           PARSERESTXQ = 3
           RESTXQERRORS = true
-          HTTPLOCAL = false
           STOPPORT = 8081
           AUTHMETHOD = Basic
 
           # Local Options
           INTPARSE = true
-          MIXUPDATES = true
 
     # --- Ship prebuilt databases (~5 GB). No `delete`: the runtime-accumulated
     # `normalized` render cache must survive redeploys. Large first transfer;

@@ -5,29 +5,32 @@
    lemmas) never collide. Run shortdefs before index. :)
 let $_ := store:read('lsj_shortdefs')
 let $f := file:read-text('seed/glaux.tsv', 'utf-8', true())
-let $index := csv:parse($f, {'header': true(), 'separator': 'tab', 'format': 'xquery'})
-(: Columns are read positionally; glaux.tsv's header names them. :)
-for $text in $index?records
+let $index := csv:parse($f, {'header': true(), 'separator': 'tab', 'format': 'w3', 'quotes': false()})
+(: Columns are read positionally, since glaux.tsv's header repeats two of its
+   names (the Latin and English AUTHOR_STANDARD and TITLE_STANDARD). :)
+for $text in $index?rows
+    let $[ $_, $urn, $date, $end, $author, $title, $genre, $dialect, $_, $_, $_, $tokens, $_,
+      $english-author, $english-title, $fragmentary ] := $text
     (: The TSV writes the URN as "0012-001"; the store keys it as "tlg0012/tlg001". :)
-    let $urn := $text?2 => tokenize('-')
-    let $tlg := `tlg{$urn[1]}/tlg{$urn[2]}`
-    let $_ := message(`{$tlg}, {$text?14}, {$text?15}`)
+    let $( $author-id, $work-id ) := tokenize($urn, '-')
+    let $tlg := `tlg{$author-id}/tlg{$work-id}`
+    let $_ := message(`{$tlg}, {$english-author}, {$english-title}`)
     return store:put(`{$tlg}`, {
       'tlg': $tlg,
-      'author': $text?5,
-      'title': $text?6,
+      'author': $author,
+      'title': $title,
       (: GLAUx dates a work by a range of signed years, negative for BC, usually
          one or two whole centuries: Homer is -800 to -701. :)
-      'date': $text?3 cast as xs:integer,
-      'end': $text?4 cast as xs:integer,
-      'genre': $text?7,
-      'dialect': $text?8,
-      'tokens': $text?12 cast as xs:integer,
-      'english-author': $text?14,
-      'english-title': $text?15,
+      'date': $date cast as xs:integer,
+      'end': $end cast as xs:integer,
+      'genre': $genre,
+      'dialect': $dialect,
+      'tokens': $tokens cast as xs:integer,
+      'english-author': $english-author,
+      'english-title': $english-title,
       (: Collected fragments and testimonia rather than a transmitted text, which
          the home page can hide. :)
-      'fragmentary': $text?16 = 'true'
+      'fragmentary': $fragmentary = 'true'
     }),
 
 store:write('glaux')

@@ -5,8 +5,8 @@
 oxytone_domain: oxytone.xyz
 
 # BaseX / Saxon versions to install on the droplet. Keep in sync with local dev
-# (BaseX 12.4, Saxon-HE 12.5) so rendered output matches.
-basex_version: "12.4"
+# (BaseX 13.0, Saxon-HE 12.5) so rendered output matches.
+basex_version: "13.0"
 saxon_version: "12-5"          # as it appears in the Saxonica release tag/zip name
 
 # Node major version for the SvelteKit (adapter-node) runtime — matches local dev.

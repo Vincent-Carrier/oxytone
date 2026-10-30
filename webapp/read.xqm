@@ -195,18 +195,18 @@ declare
   %rest:path("/read/{$author}/{$work-page=.+}")
   %output:method("html")
   function r:get-page($author, $work-page) {
-    let $wp := urn:work-page($work-page)
+    let ${ $work, $page } := urn:work-page($work-page)
     let $path := string-join(($author, $work-page), '/')
     let $cached := db:get('normalized', $path)[1]
     return
       if (db:option('debug'))
-        then update:output(r:render(n:get-normalized($author, $wp?work, $wp?page)))
+        then update:output(r:render(n:get-normalized($author, $work, $page)))
       else if (exists($cached))
         then update:output($cached)
       else
         (: db:put and update:output are both updating expressions, so the whole
-           function is %updating and needs no MIXUPDATES. :)
-        let $rendered := r:render(n:get-normalized($author, $wp?work, $wp?page))
+           function is %updating. :)
+        let $rendered := r:render(n:get-normalized($author, $work, $page))
         return (
           db:put('normalized', $rendered, $path),
           update:output($rendered)

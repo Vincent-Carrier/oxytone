@@ -142,11 +142,10 @@ declare
   %rest:query-param("ed", "{$ed}")
   %output:method("html")
   function tr:get-page($author, $work-page, $ed) {
-    let $wp := urn:work-page($work-page)
-    let $work := $wp?work
+    let ${ $work, $page } := urn:work-page($work-page)
     let $tei := t:edition(`{$author}/{$work}`, $ed)
     let $pager := p:pager(`{$author}/{$work}`)
-    let $page := if (exists($pager)) then ($wp?page otherwise head($pager?list)) else $wp?page
+    let $page := $page otherwise head($pager?list)
     return
       (: A marker rather than a 404: having no translation is the ordinary case for
          128 of the 180 works that paginate, and the reader says so in its own words

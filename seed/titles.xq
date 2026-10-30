@@ -10,7 +10,7 @@
    Runs after seed/index.xq, which rewrites the store from scratch. :)
 let $_ := store:read('glaux')
 let $tsv := file:read-text('seed/page-titles.tsv', 'utf-8', true())
-let $rows := csv:parse($tsv, { 'header': true(), 'separator': 'tab', 'format': 'xquery' })?records
+let $rows := csv:parse($tsv, { 'header': true(), 'separator': 'tab', 'format': 'w3', 'quotes': false() })?rows
 for $row in $rows
 group by $work := $row?1
 let $_ := message(`{$work}: {count($row)} titles`)
