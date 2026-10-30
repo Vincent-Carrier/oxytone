@@ -62,11 +62,14 @@ syntax:
 #
 # Added under an explicit tlg0012 path rather than `CREATE DB tei tei/tlg0012`,
 # which would strip that segment and break the `{$author}/{$work}` lookup.
+#
+# Greek editions only: `just translations` puts English ones beside them, and
+# m:merge takes the first document under a work, which would then be English.
 [group('db')]
 [doc('Build the tei DB (Homer only)')]
 tei:
   basex -O STRIPNS=true -c "CREATE DB tei"
-  basex -O STRIPNS=true -c "OPEN tei; ADD TO tlg0012 tei/tlg0012"
+  basex -O STRIPNS=true -O 'CREATEFILTER=*-grc*.xml' -c "OPEN tei; ADD TO tlg0012 tei/tlg0012"
 
 # Every *-eng*.xml under tei/, which `just translations` puts there. Created empty
 # when that has not been run: the DB is what webapp/translate.xqm queries, and an
