@@ -4,9 +4,7 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "SAMEORIGIN"
-		# connect-src is open because the LLM endpoint is user-supplied: the custom
-		# provider accepts any OpenAI-compatible host, including a local Ollama.
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src *; frame-ancestors 'self'; base-uri 'self'"
+		# Content-Security-Policy comes from SvelteKit (kit.csp in vite.config.ts).
 	}
 
 	# Corpus search is development-only (see src/routes/search/+page.ts): a search
@@ -16,19 +14,22 @@
 	}
 
 	handle_path /basex/* {
+		# The work index, rendered pages, translations and definitions are built
+		# from the corpus, so they change only on a deploy: browsers keep them an
+		# hour, and s-maxage lets Cloudflare keep them a week, purged on deploy.
+		# Errors stay uncached, so a transient 500 is not served for a week.
+		@corpus path / /read/* /translate/* /define/*
+		header @corpus {
+			Cache-Control "public, max-age=3600, s-maxage=604800"
+			match status 2xx
+		}
 		reverse_proxy localhost:8080
 	}
 
-	@dynamic not file {
-		root {$WEBROOT:/var/www}/static
-	}
-
-	# Handle static files at the root and all other requests
+	# adapter-node serves the static assets itself, with immutable caching on
+	# /_app/immutable/*.
 	handle {
-		root * {$WEBROOT:/var/www}/static
-		file_server
-		try_files {path} /index.html
-		reverse_proxy @dynamic localhost:3000
+		reverse_proxy localhost:3000
 	}
 
 	# Enable compression

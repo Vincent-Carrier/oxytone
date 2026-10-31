@@ -71,6 +71,22 @@ export default defineConfig({
 			compilerOptions: { customElement: true },
 			adapter: adapter(),
 			alias: { $: 'src' },
+			// Here rather than in Caddy so SvelteKit can nonce its inline hydration
+			// script. connect-src is open because the LLM endpoint is user-supplied:
+			// the custom provider accepts any OpenAI-compatible host, including a
+			// local Ollama.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'img-src': ['self', 'data:'],
+					'style-src': ['self', 'unsafe-inline'],
+					'font-src': ['self', 'data:'],
+					'connect-src': ['*'],
+					'frame-ancestors': ['self'],
+					'base-uri': ['self']
+				}
+			},
 			inlineStyleThreshold: 2048
 		}),
 		Icons({ compiler: 'svelte', scale: 1 }),

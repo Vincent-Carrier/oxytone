@@ -358,9 +358,8 @@
       retries: 24
       delay: 5
 
-    # --- Caddy: /basex/* -> BaseX (prefix stripped), everything else -> Node.
-    # adapter-node serves its own static assets, so we proxy all non-/basex paths
-    # to :3000 rather than replicating a webroot. ---
+    # --- Caddy: the repo's Caddyfile, with its {$DOMAIN} placeholder filled in
+    # here since the caddy unit has no such environment variable. ---
     - name: Ensure Caddy log directory exists
       file:
         path: /var/log/caddy
@@ -373,25 +372,8 @@
       copy:
         dest: /etc/caddy/Caddyfile
         mode: "0644"
-        content: |
-          {{ oxytone_domain }} {
-              handle_path /basex/* {
-                  reverse_proxy localhost:8080
-              }
-
-              handle {
-                  reverse_proxy localhost:3000
-              }
-
-              encode gzip zstd
-
-              log {
-                  output file /var/log/caddy/oxytone.log {
-                      roll_size 10MB
-                      roll_keep 10
-                  }
-              }
-          }
+        content: "{{ lookup('file', playbook_dir + '/../Caddyfile') | replace('{$DOMAIN:localhost}', oxytone_domain) }}"
+        validate: caddy validate --adapter caddyfile --config %s
       notify: Reload Caddy
 
     - name: Enable and start Caddy

@@ -90,4 +90,5 @@ ssh root@<DROPLET_IP> 'systemctl restart oxytone-web oxytone-basex'
   build via `just build-local` (or `just deploy`) so it points at `/basex/`.
 - The droplet's `.basex` config is generated with droplet paths by the playbook;
   the local `.basex` (hardcoded to `/home/vincent`) is never shipped.
+- The playbook installs the repo's `Caddyfile`, substituting the domain. It sends `Cache-Control` on successful `/basex/` index, read, translate and define responses (an hour in browsers, `s-maxage` a week at a CDN), so a deploy that changes rendered output must also purge the CDN, after clearing the `normalized` cache.
 - Saxon jars are mandatory — without them `read`/`define`/flashcards return 500.
