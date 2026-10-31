@@ -270,11 +270,19 @@ build-local:
 
 # Deploy to the droplet in deploy/inventory.ini. Builds the frontend first, then
 # runs the Ansible playbook (which rsyncs webapp/, repo/, the prebuilt data/ DBs,
-# and build/). See DEPLOYMENT.md for the pre-flight checklist.
+# and build/), skipping the system setup that `provision` does. See DEPLOYMENT.md
+# for the pre-flight checklist.
 [group('deploy')]
 [doc('Build, then deploy to the droplet via Ansible')]
 deploy: build-local
-  ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml
+  ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml --skip-tags provision
+
+# The whole playbook: packages, firewall, Caddy, Node, BaseX and Saxon, then the
+# deploy. For a new droplet, or after changing a version in deploy/vars.yml.
+[group('deploy')]
+[doc('Set up the droplet, then deploy to it')]
+provision: build-local
+  ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml
 
 [group('deploy')]
 [doc('Tail the BaseX service log on the droplet')]

@@ -42,17 +42,17 @@ the locally-built SvelteKit output (`build/`). Nothing is built on the droplet.
 ## Deploy
 
 ```sh
-just deploy
+just provision   # first deploy, or after changing a version in deploy/vars.yml
+just deploy      # every deploy after that
 ```
 
-This runs `just build-local` (builds `build/` with `PUBLIC_BASEX_URL=/basex/` baked
-in) then the playbook. The playbook is idempotent: it installs system packages,
-Java, Node, BaseX + Saxon, ufw rules, and Caddy; rsyncs the app and databases;
-writes systemd units; and gates on health checks (BaseX :8080, web :3000, then
-`https://oxytone.xyz/`). A failing gate fails the run rather than proceeding.
+Both run `just build-local` (builds `build/` with `PUBLIC_BASEX_URL=/basex/` baked in) then the playbook. `provision` runs all of it, starting with `deploy/provision.yml`: system packages, Java, Node, BaseX + Saxon, ufw rules, and Caddy. `deploy` skips that part (the `provision` tag). Either way the playbook writes the systemd units and Caddyfile, rsyncs the app and databases, and gates on health checks (BaseX :8080, web :3000, then `https://oxytone.xyz/`). A failing gate fails the run rather than proceeding.
 
-The `data/` rsync does **not** delete on the droplet, so the runtime-accumulated
-`normalized` render cache survives redeploys.
+Services restart only when something they read at startup changed:
+
+- The `data/` rsync skips `normalized` (the droplet's own render cache) and does **not** delete. A dry run checks it first; only if databases changed does BaseX stop for the copy.
+- Any change to `webapp/` or `repo/` leaves every cached page stale, so the playbook stops BaseX and recreates `normalized` empty. Pages render again on first request.
+- The web service restarts only when `build/` changed.
 
 ## Verify
 
@@ -90,5 +90,5 @@ ssh root@<DROPLET_IP> 'systemctl restart oxytone-web oxytone-basex'
   build via `just build-local` (or `just deploy`) so it points at `/basex/`.
 - The droplet's `.basex` config is generated with droplet paths by the playbook;
   the local `.basex` (hardcoded to `/home/vincent`) is never shipped.
-- The playbook installs the repo's `Caddyfile`, substituting the domain. It sends `Cache-Control` on successful `/basex/` index, read, translate and define responses (an hour in browsers, `s-maxage` a week at a CDN), so a deploy that changes rendered output must also purge the CDN, after clearing the `normalized` cache.
+- The playbook installs the repo's `Caddyfile`, substituting the domain. It sends `Cache-Control` on successful `/basex/` index, read, translate and define responses (an hour in browsers, `s-maxage` a week at a CDN), so a deploy that changes rendered output must also purge the CDN.
 - Saxon jars are mandatory — without them `read`/`define`/flashcards return 500.
