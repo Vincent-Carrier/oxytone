@@ -106,7 +106,7 @@ declare variable $r:xslt := xsm:stylesheet({
   "book":
     <li>
       <a>
-        {xsm:attr("href", "concat('./', @id)")}
+        {xsm:attr("href", "concat('/read/', ../@urn, '/', @id)")}
         <xsl:value-of select="." />
       </a>
     </li>,
