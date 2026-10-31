@@ -1,4 +1,5 @@
-import ky from 'ky'
+import { error } from '@sveltejs/kit'
+import ky, { HTTPError, type Options } from 'ky'
 import { browser } from '$app/env'
 import { PUBLIC_BASEX_URL } from '$app/env/public'
 
@@ -19,3 +20,15 @@ const prefixUrl =
 	browser || /^https?:\/\//.test(PUBLIC_BASEX_URL) ? PUBLIC_BASEX_URL : SSR_BASEX_URL
 
 export const basex = ky.create({ prefixUrl, fetch })
+
+// A page of text from BaseX, which answers 404 for a work or page that does not
+// exist. That is passed on as SvelteKit's own 404: left as ky's HTTPError it would
+// be reported as a 500.
+export async function getText(path: string, options?: Options): Promise<string> {
+	try {
+		return await basex.get(path, options).text()
+	} catch (e) {
+		if (e instanceof HTTPError && e.response.status === 404) error(404, 'Not found')
+		throw e
+	}
+}

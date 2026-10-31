@@ -1,6 +1,7 @@
 module namespace pl = "oxytone/plain";
 import module namespace xsm = "xsm";
 import module namespace n = "normalize";
+import module namespace p = "paginate";
 import module namespace urn = "urn";
 
 declare namespace xsl = "http://www.w3.org/1999/XSL/Transform";
@@ -81,6 +82,7 @@ declare
   %output:method("html")
   function pl:get-page($author, $work-page) {
     let ${ $work, $page } := urn:work-page($work-page)
-    let $tb := n:get-normalized($author, $work, $page)
-    return xslt:transform($tb, $pl:xslt)
+    return
+      if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
+      else xslt:transform(n:get-normalized($author, $work, $page), $pl:xslt)
 };

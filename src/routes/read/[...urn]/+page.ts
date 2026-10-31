@@ -1,5 +1,5 @@
 import type { PageLoad } from './$types'
-import { basex } from '#lib/api.js'
+import { getText } from '#lib/api.js'
 
 // Awaited rather than streamed: the treebank *is* the page, so handing the
 // browser a "Loading ..." shell only to fetch it in a second round-trip delays
@@ -7,6 +7,6 @@ import { basex } from '#lib/api.js'
 // by arriving readable.
 export const load: PageLoad = async ({ params }) => {
 	return {
-		treebank: await basex.get(`read/${params.urn}`).text()
+		treebank: await getText(`read/${params.urn}`)
 	}
 }

@@ -1,6 +1,7 @@
 module namespace r = "oxytone/read";
 import module namespace xsm = "xsm";
 import module namespace n = "normalize";
+import module namespace p = "paginate";
 import module namespace urn = "urn";
 
 declare namespace xsl = "http://www.w3.org/1999/XSL/Transform";
@@ -203,7 +204,8 @@ declare
     let $path := string-join(($author, $work-page), '/')
     let $cached := db:get('normalized', $path)[1]
     return
-      if (db:option('debug'))
+      if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
+      else if (db:option('debug'))
         then r:render(n:get-normalized($author, $work, $page))
       else if (exists($cached))
         then $cached

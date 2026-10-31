@@ -36,6 +36,15 @@ declare function p:pager($urn as xs:string) {
   p:curated-pager($urn) otherwise p:auto-pager($urn)
 };
 
+(: Whether a work exists and, if a page is asked for, whether that work has it.
+   The read route takes everything after the work as the page, so without this any
+   path below a work renders, and gets cached, as a page of it. A work read whole
+   has no pages to ask for. :)
+declare function p:exists($urn as xs:string, $page as xs:string?) as xs:boolean {
+  let $_ := store:read('glaux')
+  return exists(store:get($urn)) and (empty($page) or $page = p:pager($urn)?list ! string())
+};
+
 (: Homer is the one text numbered by Greek letter as well as by digit. :)
 declare variable $p:greek-numbered := ('tlg0012/tlg001', 'tlg0012/tlg002');
 

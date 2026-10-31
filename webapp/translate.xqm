@@ -147,10 +147,11 @@ declare
     let $pager := p:pager(`{$author}/{$work}`)
     let $page := $page otherwise head($pager?list)
     return
+      if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
       (: A marker rather than a 404: having no translation is the ordinary case for
          128 of the 180 works that paginate, and the reader says so in its own words
          rather than rendering this. :)
-      if (empty($tei)) then <div data-empty="yes" />
+      else if (empty($tei)) then <div data-empty="yes" />
       else
         let $passages := tr:passages($tei)
         (: Unpaginated works are read whole, so every passage belongs. So is a
