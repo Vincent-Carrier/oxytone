@@ -189,9 +189,13 @@ declare variable $r:xslt := xsm:stylesheet({
    normalization: edit either and the entries are stale, where before a stylesheet
    change took effect immediately. `just normalized` recreates the database empty,
    which is the fix, and the `debug` option bypasses the cache while working on
-   the XQuery. :)
+   the XQuery.
+
+   The handler itself does not update, so it takes only a shared read lock on
+   `normalized` and hits run in parallel. An %updating handler write-locks the
+   database for its whole run, cache hit or not, which queued every reader behind
+   any miss rendering at the time. A miss hands its db:put to r:cache instead. :)
 declare
-  %updating
   %rest:path("/read/{$author}/{$work-page=.+}")
   %output:method("html")
   function r:get-page($author, $work-page) {
@@ -200,17 +204,23 @@ declare
     let $cached := db:get('normalized', $path)[1]
     return
       if (db:option('debug'))
-        then update:output(r:render(n:get-normalized($author, $work, $page)))
+        then r:render(n:get-normalized($author, $work, $page))
       else if (exists($cached))
-        then update:output($cached)
+        then $cached
       else
-        (: db:put and update:output are both updating expressions, so the whole
-           function is %updating. :)
         let $rendered := r:render(n:get-normalized($author, $work, $page))
-        return (
-          db:put('normalized', $rendered, $path),
-          update:output($rendered)
-        )
+        return (r:cache($path, $rendered), $rendered)
+};
+
+(: Stores a rendered page as a job of its own, which takes the write lock for the
+   db:put alone and lets the response go out without waiting for it. Two misses
+   on the same page both store it, and the second simply replaces the first. :)
+declare function r:cache($path, $rendered) {
+  void(job:eval(
+    "declare variable $path external; declare variable $rendered external;
+     db:put('normalized', $rendered, $path)",
+    { 'path': $path, 'rendered': $rendered }
+  ))
 };
 
 declare function r:render($tb) {
