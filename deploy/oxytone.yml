@@ -44,6 +44,9 @@
 
           [Service]
           Environment=BASEX_HOME={{ basex_home }}
+          # CVE-2026-114938: the AVX-512 Base64 intrinsic overflows on crafted
+          # input (e.g. a Basic auth header). Harmless to keep once patched.
+          Environment=BASEX_JVM=-XX:-UseBASE64Intrinsics
           WorkingDirectory={{ basex_home }}
           # Foreground (not basexhttp -d) so systemd supervises the JVM directly.
           ExecStart={{ basex_home }}/bin/basexhttp
