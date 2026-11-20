@@ -163,10 +163,11 @@
     - name: Decide what BaseX needs
       set_fact:
         clear_cache: "{{ webapp_sync is changed or repo_sync is changed or not normalized_db.stat.exists }}"
-        # BaseX and Saxon installs register only when `provision` runs.
+        # The JRE, BaseX and Saxon installs register only when `provision` runs.
         restart_basex: >-
           {{ data_diff is changed or basex_config is changed
-             or basex_unpack | default({}) is changed or saxon_jars | default({}) is changed }}
+             or basex_unpack | default({}) is changed or saxon_jars | default({}) is changed
+             or jre_upgrade | default({}) is changed }}
 
     - name: Stop BaseX before touching its databases
       systemd:

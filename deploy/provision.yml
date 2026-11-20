@@ -10,7 +10,6 @@
       - git
       - rsync
       - unzip
-      - openjdk-25-jre-headless
       - debian-keyring
       - debian-archive-keyring
       - apt-transport-https
@@ -18,6 +17,14 @@
     state: present
     update_cache: true
     cache_valid_time: 86400
+
+# `latest`, not `present`: JVM security fixes arrive as point releases of the
+# same package, so `just provision` picks them up and restarts BaseX.
+- name: Install or upgrade the Java runtime
+  apt:
+    name: openjdk-25-jre-headless
+    state: latest
+  register: jre_upgrade
 
 # --- Firewall: only SSH + HTTP(S) reach the box. BaseX (8080) and the Node
 # server (3000) bind localhost / stay behind Caddy and must never be public —
