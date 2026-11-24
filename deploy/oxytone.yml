@@ -46,7 +46,9 @@
           Environment=BASEX_HOME={{ basex_home }}
           # CVE-2026-114938: the AVX-512 Base64 intrinsic overflows on crafted
           # input (e.g. a Basic auth header). Harmless to keep once patched.
-          Environment=BASEX_JVM=-XX:-UseBASE64Intrinsics
+          # Without -Xmx the JVM takes a quarter of RAM, which runs out on the
+          # render cache. 1 GB leaves the rest of a 2 GB droplet to Node and Caddy.
+          Environment="BASEX_JVM=-Xmx1g -XX:-UseBASE64Intrinsics"
           WorkingDirectory={{ basex_home }}
           # Foreground (not basexhttp -d) so systemd supervises the JVM directly.
           ExecStart={{ basex_home }}/bin/basexhttp
@@ -185,8 +187,10 @@
       until: data_sync is succeeded
       retries: 2
 
+    # Pages are only ever fetched by path, so the cache needs no value indexes, and
+    # keeping them updated on every write grows them past what the heap can hold.
     - name: Recreate the render cache empty
-      shell: rm -rf {{ data_dir }}/normalized && bin/basex -c "CREATE DB normalized"
+      shell: rm -rf {{ data_dir }}/normalized && bin/basex -c "SET UPDINDEX false" -c "SET TEXTINDEX false" -c "SET ATTRINDEX false" -c "CREATE DB normalized"
       args:
         chdir: "{{ basex_home }}"
       environment:

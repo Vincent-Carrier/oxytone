@@ -26,7 +26,7 @@ wiktionary-seed:
 [group('db')]
 [doc('Create the empty normalized write-through cache DB')]
 normalized:
-  basex -c "CREATE DB normalized"
+  basex -c "SET UPDINDEX false" -c "SET TEXTINDEX false" -c "SET ATTRINDEX false" -c "CREATE DB normalized"
 
 [group('db')]
 [doc('Build the glaux treebank DB')]
