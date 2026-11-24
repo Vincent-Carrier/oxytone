@@ -24,6 +24,7 @@
     basex_version: "13.0"
     saxon_version: "12-5"
     node_major: "24"
+    swap_size: 2G
     # Derived: BaseX release zips are named like BaseX130.zip for 13.0.
     basex_zip: "BaseX{{ basex_version | replace('.', '') }}.zip"
 

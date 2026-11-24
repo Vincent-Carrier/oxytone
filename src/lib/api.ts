@@ -19,7 +19,9 @@ const SSR_BASEX_URL = 'http://localhost:8080/'
 const prefixUrl =
 	browser || /^https?:\/\//.test(PUBLIC_BASEX_URL) ? PUBLIC_BASEX_URL : SSR_BASEX_URL
 
-export const basex = ky.create({ prefixUrl, fetch })
+// A page missing from the render cache can take a minute to render, and only a
+// render that finishes gets cached. Retrying a 500 just starts the render over.
+export const basex = ky.create({ prefixUrl, fetch, timeout: 60_000, retry: 0 })
 
 // A page of text from BaseX, which answers 404 for a work or page that does not
 // exist. That is passed on as SvelteKit's own 404: left as ky's HTTPError it would

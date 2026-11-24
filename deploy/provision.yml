@@ -18,6 +18,30 @@
     update_cache: true
     cache_valid_time: 86400
 
+# --- Swap, so that running short of RAM slows the box down rather than having
+# the kernel kill BaseX or Node. Low swappiness keeps the JVM heap in RAM
+# until memory is actually short. ---
+- name: Create the swap file
+  command: fallocate -l {{ swap_size }} /swapfile
+  args:
+    creates: /swapfile
+  register: swap_file
+
+- name: Format and enable the swap file
+  shell: chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  when: swap_file is changed
+
+- name: Enable the swap file at boot
+  lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0
+
+- name: Prefer RAM over swap
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "10"
+    sysctl_file: /etc/sysctl.d/99-oxytone.conf
+
 # `latest`, not `present`: JVM security fixes arrive as point releases of the
 # same package, so `just provision` picks them up and restarts BaseX.
 - name: Install or upgrade the Java runtime
