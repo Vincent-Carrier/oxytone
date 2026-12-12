@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '$/app.css'
 	import '@fontsource-variable/alegreya/index.css'
+	import '@fontsource-variable/alegreya/wght-italic.css'
 	// Cardo supplies the archaic letters no Alegreya family has a glyph for — see
 	// the font stacks in app.css. Declared by hand rather than imported: Fontsource's
 	// per-subset stylesheets carry no unicode-range, so importing them downloads
@@ -8,9 +9,15 @@
 	// the Greek block means the browser fetches Cardo only for a page that actually
 	// shows one, which in practice is a handful of LSJ entries.
 	import '@fontsource/alegreya-sans/index.css'
+	// app.css turns font synthesis off, so a weight or italic shows only if its cut is
+	// loaded here. Only the ones in use: the service worker precaches them all.
+	import '@fontsource/alegreya-sans/400-italic.css'
+	import '@fontsource/alegreya-sans/500.css'
+	import '@fontsource/alegreya-sans/700.css'
 
 	import '@fontsource/alegreya-sc/index.css'
 	import '@fontsource/alegreya-sans-sc/index.css'
+	import '@fontsource/alegreya-sans-sc/700.css'
 	import { Tooltip } from 'bits-ui'
 	import LoadingBar from '#lib/components/loading-bar.svelte'
 	import { browser } from '$app/env'

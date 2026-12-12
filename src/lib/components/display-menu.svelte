@@ -211,8 +211,8 @@ rendered in the style it takes on the page. -->
 	simply false, and it undersells the markings it sits beneath. -->
 	{#if g.autoAnnotated}
 		<p class="pt-1 text-[0.65rem] text-gray-500 italic">
-			<strong class="text-gray-700">N.B.</strong>: This text was annotated automatically.
-			Accuracy may vary.
+			<strong class="text-gray-700 not-italic">N.B.</strong>: This text was annotated
+			automatically. Accuracy may vary.
 		</p>
 	{/if}
 {/snippet}

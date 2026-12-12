@@ -126,6 +126,8 @@
 @layer base {
 	:root {
 		font-size: 125%;
+		/* No faked bolds or italics: each cut in use is loaded in +layout.svelte. */
+		font-synthesis: none;
 		@apply text-gray-800;
 	}
 }

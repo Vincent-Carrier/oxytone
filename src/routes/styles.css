@@ -8,7 +8,7 @@ section.century {
 	}
 
 	& h2 {
-		@apply w-20 font-sans text-xl font-bold;
+		@apply w-20 font-sans text-xl font-medium;
 
 		@variant max-sm {
 			@apply mb-2 ml-4;
