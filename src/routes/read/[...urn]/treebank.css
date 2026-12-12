@@ -54,6 +54,15 @@
 				@apply font-sans-sc mb-1 text-xs tracking-wider text-gray-400 uppercase;
 			}
 
+			/* Inline so the heading shares a line with the disclosure triangle. */
+			& summary {
+				@apply w-fit cursor-pointer text-gray-400 hover:text-gray-600;
+
+				& h2 {
+					@apply inline text-inherit;
+				}
+			}
+
 			& li {
 				@apply list-dash -mb-1;
 			}
@@ -154,9 +163,13 @@
 		}
 	}
 
-	&.dialogue .body,
-	&.prose .body {
+	.justified &.dialogue .body,
+	.justified &.prose .body {
 		@apply text-justify;
+	}
+
+	.sans-text & .body {
+		@apply font-sans;
 	}
 }
 

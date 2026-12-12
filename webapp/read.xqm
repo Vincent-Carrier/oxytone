@@ -6,6 +6,21 @@ import module namespace urn = "urn";
 
 declare namespace xsl = "http://www.w3.org/1999/XSL/Transform";
 
+(: A labelled list in the work header, folded away once it holds more than three
+   entries so that a long one does not push the text off the screen. `$heading` and
+   `$list` are stylesheet fragments; `$entry` names the elements being counted. :)
+declare %private function r:nav-list($entry, $heading, $list) {
+  <xsl:choose>
+    <xsl:when test="count({$entry}) &gt; 3">
+      <details>
+        <summary>{$heading}</summary>
+        {$list}
+      </details>
+    </xsl:when>
+    <xsl:otherwise>{$heading, $list}</xsl:otherwise>
+  </xsl:choose>
+};
+
 (: Author over title, the way a title page reads, and each navigation list under
    a heading of its own. The <hgroup> that used to wrap them is gone: it exists to
    tie a heading to its own subheading, and what follows the title here is two
@@ -42,10 +57,11 @@ declare variable $r:xslt := xsm:stylesheet({
   "translations":
     <nav class="nav-group translations">
       {xsm:attr("data-single", "if (count(translation) = 1) then 'yes' else 'no'")}
-      <h2>Translations</h2>
-      <ul>
-        <xsl:apply-templates select="translation" />
-      </ul>
+      {r:nav-list(
+        'translation',
+        <h2>Translations</h2>,
+        <ul><xsl:apply-templates select="translation" /></ul>
+      )}
     </nav>,
   (: "Translator (year)", the whole of it the link. The date earns its place by
      telling apart translations of the same text a century apart, and belongs
@@ -99,10 +115,11 @@ declare variable $r:xslt := xsm:stylesheet({
     <nav class="nav-group books">
       {xsm:attr("data-terse", "@terse")}
       {xsm:attr("data-titled", "@titled")}
-      <h2><xsl:value-of select="@heading" /></h2>
-      <ol>
-        <xsl:apply-templates select="book" />
-      </ol>
+      {r:nav-list(
+        'book',
+        <h2><xsl:value-of select="@heading" /></h2>,
+        <ol><xsl:apply-templates select="book" /></ol>
+      )}
     </nav>,
   "book":
     <li>
