@@ -7,6 +7,23 @@ sees.
 Dated by commit; the project has no versioned releases, so entries are grouped
 by the day the work landed.
 
+## 2026-12-12
+
+### Added
+
+- The display menu has a setting for justified prose and one for the typeface of
+  the Greek, Alegreya serif or sans.
+
+### Changed
+
+- Translations and page lists of more than three entries start out collapsed at
+  the top of the read page.
+
+### Fixed
+
+- Translations of works divided into books no longer fail when opened without a
+  page, as the links from the read page do.
+
 ## 2026-08-20
 
 ### Added

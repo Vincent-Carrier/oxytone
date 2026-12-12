@@ -15,14 +15,18 @@ const g = $state({
 	selecting: false,
 	// The words gathered for the flashcard deck, only meaningful while `selecting`.
 	selection: new SvelteSet<WordElement>(),
-	analysis: stored('analysis'),
+	analysis: stored('analysis', true),
 	// Whether the loaded text's treebank was machine-annotated (GLAUx marks each
 	// sentence `auto` or `manual`). Distinct from `analysis`, which is the user's
 	// toggle and only takes its *initial* value from this.
 	autoAnnotated: false,
-	smoothBreathings: stored('smoothBreathings'),
-	verbs: stored('verbs'),
-	colors: stored('colors'),
+	smoothBreathings: stored('smoothBreathings', true),
+	verbs: stored('verbs', true),
+	colors: stored('colors', true),
+	// Whether prose is justified rather than ragged right. Verse never is.
+	justify: stored('justify', true),
+	// The typeface of the Greek text.
+	font: stored<'serif' | 'sans'>('font', 'serif'),
 	memMode: false
 })
 
@@ -43,6 +47,8 @@ if (browser) {
 		$effect(() => localStorage.setItem('verbs', JSON.stringify(g.verbs)))
 		$effect(() => localStorage.setItem('colors', JSON.stringify(g.colors)))
 		$effect(() => localStorage.setItem('smoothBreathings', JSON.stringify(g.smoothBreathings)))
+		$effect(() => localStorage.setItem('justify', JSON.stringify(g.justify)))
+		$effect(() => localStorage.setItem('font', JSON.stringify(g.font)))
 		// Only once the user has actually toggled it, so this stores their choice
 		// and not the per-text default the read route assigns on every mount.
 		$effect(() => {
@@ -53,13 +59,13 @@ if (browser) {
 
 export default g
 
-// A persisted display toggle, defaulting to on — every one of them is a reading
-// aid, so an unconfigured reader should see them all. Also the SSR value, so the
-// server-rendered markup matches the common case.
-function stored(key: string): boolean {
-	if (!browser) return true
+// A persisted display setting. The toggles all default to on: each is a reading
+// aid, so an unconfigured reader should see them all. The fallback is also the SSR
+// value, so the server-rendered markup matches the common case.
+function stored<T>(key: string, fallback: T): T {
+	if (!browser) return fallback
 	const store = localStorage.getItem(key)
-	return store ? JSON.parse(store) : true
+	return store ? JSON.parse(store) : fallback
 }
 
 function hasStored(key: string): boolean {

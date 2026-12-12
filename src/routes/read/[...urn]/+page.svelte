@@ -182,6 +182,8 @@
 				{
 					verbs: g.verbs,
 					syntax: g.colors,
+					justified: g.justify,
+					'sans-text': g.font === 'sans',
 					'mem-mode': g.memMode
 				}
 			]}

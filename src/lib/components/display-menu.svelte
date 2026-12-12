@@ -18,6 +18,14 @@
 	// disabled row explains itself where a vanishing one does not.
 	let hasLines = $derived(Boolean(g.content?.querySelector('.line')))
 
+	// Likewise for justification, which verse ignores.
+	let isProse = $derived(Boolean(g.content?.matches('.prose, .dialogue')))
+
+	const fonts = [
+		{ value: 'serif', label: 'Serif', class: 'font-serif' },
+		{ value: 'sans', label: 'Sans', class: 'font-sans' }
+	]
+
 	const item = [
 		'flex w-full cursor-pointer items-baseline gap-x-2 rounded-sm px-1 py-1 text-left',
 		'data-highlighted:bg-blue-50 data-disabled:cursor-default data-disabled:text-gray-500'
@@ -103,6 +111,30 @@
 					)}
 				{/snippet}
 			</DropdownMenu.CheckboxItem>
+
+			<DropdownMenu.CheckboxItem
+				bind:checked={g.justify}
+				closeOnSelect={false}
+				disabled={!isProse}
+				class={item}>
+				{#snippet children({ checked })}
+					{@render row('justify', checked, 'Aligns prose to both margins.')}
+				{/snippet}
+			</DropdownMenu.CheckboxItem>
+
+			<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
+
+			<DropdownMenu.RadioGroup bind:value={g.font} aria-label="font">
+				{#each fonts as font (font.value)}
+					<DropdownMenu.RadioItem value={font.value} closeOnSelect={false} class={item}>
+						{#snippet children({ checked })}
+							<span class="w-4 shrink-0 self-center text-blue-700"
+								>{checked ? '✓' : ''}</span>
+							<span class={[font.class, 'text-base']}>Alegreya {font.label}</span>
+						{/snippet}
+					</DropdownMenu.RadioItem>
+				{/each}
+			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Content>
 	</DropdownMenu.Portal>
 </DropdownMenu.Root>
