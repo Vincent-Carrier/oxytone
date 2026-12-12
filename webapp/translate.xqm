@@ -145,9 +145,12 @@ declare
     let ${ $work, $page } := urn:work-page($work-page)
     let $tei := t:edition(`{$author}/{$work}`, $ed)
     let $pager := p:pager(`{$author}/{$work}`)
+    (: Asked of the page as requested, before the default below: a label out of the
+       pager is an integer on the curated lists, where p:exists takes a string. :)
+    let $exists := p:exists(`{$author}/{$work}`, $page)
     let $page := $page otherwise head($pager?list)
     return
-      if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
+      if (not($exists)) then web:error(404, 'No such page')
       (: A marker rather than a 404: having no translation is the ordinary case for
          128 of the 180 works that paginate, and the reader says so in its own words
          rather than rendering this. :)
