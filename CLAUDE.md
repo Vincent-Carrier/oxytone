@@ -10,6 +10,7 @@ treebank corpus with LSJ and Wiktionary definitions, and Anki flashcard export.
 - **XML backend**: BaseX RESTXQ endpoints (XQuery) serve normalized treebank HTML, dictionary definitions (LSJ + Wiktionary), and the Anki flashcard CSV.
 - **Reverse proxy**: Caddy routes `/basex/*` → BaseX (8080), else → SvelteKit (3000).
 - **LLM**: browser-direct streaming calls to a user-supplied API key (`src/lib/llm/`). No accounts, no server involvement — the key stays in `localStorage`.
+- **Monitoring**: Sentry errors, traces and server logs, in production builds with `PUBLIC_SENTRY_DSN` set (`src/lib/sentry.ts`, `src/hooks.*.ts`, `src/instrumentation.server.ts`). Requests to LLM providers are never reported. The droplet has no `node_modules`, so run a copy of `build/` from outside the repo to check that server dependencies got bundled.
 
 ## Commands
 

@@ -2,9 +2,11 @@ import adapter from '@sveltejs/adapter-node'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { sveltekit } from '@sveltejs/kit/vite'
-import { defineConfig, type Plugin } from 'vite'
+import { sentrySvelteKit } from '@sentry/sveltekit/vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import Icons from 'unplugin-icons/vite'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 // The Wiktionary dictionary, served to the browser so the service worker can
 // answer definition lookups offline (src/lib/dictionary.ts). 1.9 MB of TSV that
@@ -57,46 +59,74 @@ function wiktionary(): Plugin {
 	}
 }
 
-export default defineConfig({
-	plugins: [
-		sveltekit({
-			preprocess: vitePreprocess(),
-			// Required for the <svelte:options customElement> declaration in ref.svelte
-			// (ox-ref) to take effect; without it the compiler warns
-			// options_missing_custom_element and the element is never registered.
-			//
-			// Words are deliberately not custom elements: a dictionary entry holds a
-			// handful of cross-references, but a page of Herodotus holds 33,000 words, and
-			// upgrading that many cost half a second before the text could be read.
-			compilerOptions: { customElement: true },
-			adapter: adapter(),
-			alias: { $: 'src' },
-			// Here rather than in Caddy so SvelteKit can nonce its inline hydration
-			// script. connect-src is open because the LLM endpoint is user-supplied:
-			// the custom provider accepts any OpenAI-compatible host, including a
-			// local Ollama.
-			csp: {
-				mode: 'auto',
-				directives: {
-					'default-src': ['self'],
-					'img-src': ['self', 'data:'],
-					'style-src': ['self', 'unsafe-inline'],
-					'font-src': ['self', 'data:'],
-					'connect-src': ['*'],
-					'frame-ancestors': ['self'],
-					'base-uri': ['self']
-				}
-			},
-			inlineStyleThreshold: 2048
-		}),
-		Icons({ compiler: 'svelte', scale: 1 }),
-		tailwindcss(),
-		wiktionary()
-	],
-	// Bundle ky into the adapter-node server output so `build/` is fully
-	// self-contained and can run with `node build` without node_modules present
-	// (see deploy/oxytone.yml — the droplet gets no node_modules).
-	ssr: {
-		noExternal: ['ky']
+export default defineConfig(({ command, mode }) => {
+	// Vite does not load .env into process.env for its own config.
+	const env = loadEnv(mode, process.cwd(), 'SENTRY_')
+
+	return {
+		plugins: [
+			// Before sveltekit(), whose load functions it instruments. Source maps are
+			// generated only when there is a token to upload them with, and deleted from
+			// build/ afterwards.
+			sentrySvelteKit({
+				org: env.SENTRY_ORG,
+				project: env.SENTRY_PROJECT,
+				authToken: env.SENTRY_AUTH_TOKEN,
+				telemetry: false
+			}),
+			sveltekit({
+				preprocess: vitePreprocess(),
+				// Required for the <svelte:options customElement> declaration in ref.svelte
+				// (ox-ref) to take effect; without it the compiler warns
+				// options_missing_custom_element and the element is never registered.
+				//
+				// Words are deliberately not custom elements: a dictionary entry holds a
+				// handful of cross-references, but a page of Herodotus holds 33,000 words, and
+				// upgrading that many cost half a second before the text could be read.
+				compilerOptions: { customElement: true },
+				adapter: adapter(),
+				tracing: { server: true },
+				alias: { $: 'src' },
+				// Here rather than in Caddy so SvelteKit can nonce its inline hydration
+				// script. connect-src is open because the LLM endpoint is user-supplied:
+				// the custom provider accepts any OpenAI-compatible host, including a
+				// local Ollama.
+				csp: {
+					mode: 'auto',
+					directives: {
+						'default-src': ['self'],
+						'img-src': ['self', 'data:'],
+						'style-src': ['self', 'unsafe-inline'],
+						'font-src': ['self', 'data:'],
+						'connect-src': ['*'],
+						'frame-ancestors': ['self'],
+						'base-uri': ['self']
+					}
+				},
+				inlineStyleThreshold: 2048
+			}),
+			Icons({ compiler: 'svelte', scale: 1 }),
+			tailwindcss(),
+			wiktionary()
+		],
+		// SvelteKit keeps @opentelemetry/api out of the server bundle by package name, and
+		// the droplet has no node_modules to import it from. As a file path it is bundled,
+		// in one copy, which the tracer registered on it depends on.
+		resolve: {
+			alias:
+				command === 'build'
+					? {
+							'@opentelemetry/api': fileURLToPath(
+								import.meta.resolve('@opentelemetry/api')
+							)
+						}
+					: {}
+		},
+		// Bundle ky and Sentry into the adapter-node server output so `build/` is fully
+		// self-contained and can run with `node build` without node_modules present
+		// (see deploy/oxytone.yml — the droplet gets no node_modules).
+		ssr: {
+			noExternal: ['ky', '@sentry/sveltekit']
+		}
 	}
 })

@@ -1,6 +1,6 @@
 # Copy to vars.yml and fill in — never commit vars.yml.
-# Oxytone has no runtime API secrets (its only app var, PUBLIC_BASEX_URL, is baked
-# in at build time), so this file is just host-specific config.
+# Oxytone has no runtime API secrets (its app vars, PUBLIC_BASEX_URL and
+# PUBLIC_SENTRY_DSN, are baked in at build time), so this file is just host-specific config.
 
 oxytone_domain: oxytone.xyz
 

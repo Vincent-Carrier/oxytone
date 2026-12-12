@@ -32,6 +32,15 @@ the locally-built SvelteKit output (`build/`). Nothing is built on the droplet.
 6. `cp deploy/vars.yml.example deploy/vars.yml` and adjust if needed
    (`deploy/vars.yml` is gitignored — the default domain is already `oxytone.xyz`).
 
+7. For error reporting, add to `.env` (gitignored; read by `just build-local`):
+
+   ```sh
+   PUBLIC_SENTRY_DSN=   # baked into the build; unset, Sentry is off
+   SENTRY_ORG=          # these three upload source maps, so stack traces are readable
+   SENTRY_PROJECT=
+   SENTRY_AUTH_TOKEN=
+   ```
+
 ## Pre-flight (every deploy)
 
 - [ ] Databases built locally: `just seed` — confirm `data/` holds
