@@ -8,8 +8,6 @@
 	// the Greek block means the browser fetches Cardo only for a page that actually
 	// shows one, which in practice is a handful of LSJ entries.
 	import '@fontsource/alegreya-sans/index.css'
-	// The bold verbs are set in when the reader picks the sans for the text.
-	import '@fontsource/alegreya-sans/700.css'
 
 	import '@fontsource/alegreya-sc/index.css'
 	import '@fontsource/alegreya-sans-sc/index.css'
