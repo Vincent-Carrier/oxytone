@@ -12,7 +12,8 @@ by the day the work landed.
 ### Added
 
 - The display menu has a setting for justified prose and one for the typeface of
-  the Greek, Alegreya serif or sans.
+  the text, Alegreya serif or sans. Translations have the menu too, with just
+  these two settings.
 
 ### Changed
 

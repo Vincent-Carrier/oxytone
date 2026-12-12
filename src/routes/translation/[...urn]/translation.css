@@ -87,7 +87,7 @@
 	}
 
 	& .body {
-		/* Left-ranged, not justified: the Greek is set without hyphenation where
+		/* Left-ranged unless the reader asks otherwise: the Greek is set without hyphenation where
 		   justification reads well, but an English paragraph at this measure opens
 		   rivers instead. */
 		@apply ml-[var(--padded-margin-w)] text-left leading-relaxed;
@@ -105,6 +105,15 @@
 		& p {
 			@apply mb-3 block;
 		}
+	}
+
+	/* Hyphenated, to close up the rivers justification opens at this measure. */
+	&.justified .body {
+		@apply text-justify hyphens-auto;
+	}
+
+	&.sans-text .body {
+		@apply font-sans;
 	}
 
 	/* Footnote markers. The prose runs either side of a marker are trimmed when

@@ -25,7 +25,10 @@ const g = $state({
 	colors: stored('colors', true),
 	// Whether prose is justified rather than ragged right. Verse never is.
 	justify: stored('justify', true),
-	// The typeface of the Greek text.
+	// The same for a translation, apart because the defaults differ: English at this
+	// measure opens rivers where the Greek does not.
+	justifyTranslation: stored('justifyTranslation', false),
+	// The typeface of the text, Greek and translation alike.
 	font: stored<'serif' | 'sans'>('font', 'serif'),
 	memMode: false
 })
@@ -48,6 +51,9 @@ if (browser) {
 		$effect(() => localStorage.setItem('colors', JSON.stringify(g.colors)))
 		$effect(() => localStorage.setItem('smoothBreathings', JSON.stringify(g.smoothBreathings)))
 		$effect(() => localStorage.setItem('justify', JSON.stringify(g.justify)))
+		$effect(() =>
+			localStorage.setItem('justifyTranslation', JSON.stringify(g.justifyTranslation))
+		)
 		$effect(() => localStorage.setItem('font', JSON.stringify(g.font)))
 		// Only once the user has actually toggled it, so this stores their choice
 		// and not the per-text default the read route assigns on every mount.

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './translation.css'
 	import type { PageProps } from './$types'
+	import g from '#lib/global-state.svelte.js'
 	import Nav from '#lib/components/nav.svelte'
 	import BackIcon from '~icons/heroicons/arrow-left-16-solid'
 	import type { Attachment } from 'svelte/attachments'
@@ -154,7 +155,7 @@
 
 <div class="flex h-screen flex-col print:h-auto">
 	<!-- No reading tools: they all act on treebank words this page does not have. -->
-	<Nav tools={false} column=".translation" />
+	<Nav tools={false} translation column=".translation" />
 	<!-- The scroll container, rather than the article inside it. The article is a
 	centred prose-width column (max-w-prose, xl:mx-auto), so when it scrolled
 	itself the scrollbar was drawn at the right edge of that column — floating in
@@ -177,7 +178,11 @@
 		The gutter lives here rather than on the scroll container above, so it sits
 		between the text and the scrollbar instead of between the scrollbar and the
 		window. -->
-		<article class="translation flow-root h-max w-full pt-4 pr-4">
+		<article
+			class={[
+				'translation flow-root h-max w-full pt-4 pr-4',
+				{ justified: g.justifyTranslation, 'sans-text': g.font === 'sans' }
+			]}>
 			<p class="mb-4 ml-[var(--padded-margin-w)]">
 				<!-- items-center, not items-baseline: an SVG icon has no text baseline of
 				its own, so aligning on one leaves the arrow sitting low. -->

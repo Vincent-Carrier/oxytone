@@ -16,9 +16,10 @@
 	// `tools` turns off the reading aids, for a page that has no treebank to apply
 	// them to: flashcards builds a deck out of selected words, and the
 	// display menu toggles verb marking, syntax colouring and breathings on them.
-	// On the translation route there are no such words, so every one of those
-	// controls is inert. Settings stays — it holds the LLM API key, which is the
-	// app's, not the text's.
+	// Settings stays — it holds the LLM API key, which is the app's, not the text's.
+	//
+	// `translation` is for a page of English prose: no reading aids, but a display
+	// menu cut down to how the text is set.
 	//
 	// `centered` lines the bar's contents up with a page laid out as a centred
 	// `max-w-4xl px-4 sm:px-8` column, such as search, instead of with the reading
@@ -29,9 +30,10 @@
 	// CSS in the bar cannot see, so its offset is measured instead.
 	let {
 		tools = true,
+		translation = false,
 		centered = false,
 		column
-	}: { tools?: boolean; centered?: boolean; column?: string } = $props()
+	}: { tools?: boolean; translation?: boolean; centered?: boolean; column?: string } = $props()
 
 	let columnX = $state(0)
 
@@ -125,8 +127,8 @@ centred page can confine them to its own column. -->
 				{/snippet}
 			</Tooltip>
 		{/if}
-		{#if tools}
-			<DisplayMenu />
+		{#if tools || translation}
+			<DisplayMenu {translation} />
 		{/if}
 		<SettingsMenu />
 	</div>

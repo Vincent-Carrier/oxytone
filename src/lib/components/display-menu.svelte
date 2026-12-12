@@ -5,6 +5,10 @@
 	import g, { analysisChosen } from '#lib/global-state.svelte.js'
 	import DisplayIcon from '~icons/heroicons/adjustments-horizontal-16-solid'
 
+	// `translation` leaves only the settings that apply to a page without a
+	// treebank: justification and typeface.
+	let { translation = false }: { translation?: boolean } = $props()
+
 	// These toggles persist across reloads; the write lives next to the state in
 	// global-state.svelte.ts, since a value bound with `bind:checked` never
 	// reaches an `onCheckedChange` callback here.
@@ -19,7 +23,7 @@
 	let hasLines = $derived(Boolean(g.content?.querySelector('.line')))
 
 	// Likewise for justification, which verse ignores.
-	let isProse = $derived(Boolean(g.content?.matches('.prose, .dialogue')))
+	let canJustify = $derived(translation || Boolean(g.content?.matches('.prose, .dialogue')))
 
 	const fonts = [
 		{ value: 'serif', label: 'Serif', class: 'font-serif' },
@@ -47,75 +51,89 @@
 			align="end"
 			collisionPadding={8}
 			class={['elevated z-50 w-72 bg-white p-1', 'font-sans text-sm text-gray-800']}>
-			<DropdownMenu.CheckboxItem
-				bind:checked={g.memMode}
-				closeOnSelect={false}
-				disabled={!hasLines}
-				class={item}>
-				{#snippet children({ checked })}
-					{@render row(
-						'memorize',
-						checked,
-						'Hides everything but the first letter of each line.'
-					)}
-				{/snippet}
-			</DropdownMenu.CheckboxItem>
+			{#if !translation}
+				<DropdownMenu.CheckboxItem
+					bind:checked={g.memMode}
+					closeOnSelect={false}
+					disabled={!hasLines}
+					class={item}>
+					{#snippet children({ checked })}
+						{@render row(
+							'memorize',
+							checked,
+							'Hides everything but the first letter of each line.'
+						)}
+					{/snippet}
+				</DropdownMenu.CheckboxItem>
+
+				<DropdownMenu.CheckboxItem
+					bind:checked={g.analysis}
+					onSelect={() => (analysisChosen.current = true)}
+					closeOnSelect={false}
+					class={item}>
+					{#snippet children({ checked })}
+						{@render row(
+							'analysis',
+							checked,
+							"Marks the selected word's head, dependency bounds, and complements.",
+							undefined,
+							analysisDetail
+						)}
+					{/snippet}
+				</DropdownMenu.CheckboxItem>
+
+				<DropdownMenu.CheckboxItem
+					bind:checked={g.verbs}
+					closeOnSelect={false}
+					class={item}>
+					{#snippet children({ checked })}
+						{@render row(
+							'verbs',
+							checked,
+							'Shows each verb in bold, including infinitives and participles.'
+						)}
+					{/snippet}
+				</DropdownMenu.CheckboxItem>
+
+				<DropdownMenu.CheckboxItem
+					bind:checked={g.colors}
+					closeOnSelect={false}
+					class={item}>
+					{#snippet children({ checked })}
+						{@render row(
+							'colors',
+							checked,
+							'Colours each word according to its case.',
+							undefined,
+							caseLegend
+						)}
+					{/snippet}
+				</DropdownMenu.CheckboxItem>
+
+				<DropdownMenu.CheckboxItem
+					bind:checked={g.smoothBreathings}
+					closeOnSelect={false}
+					class={item}>
+					{#snippet children({ checked })}
+						{@render row(
+							'breathings',
+							checked,
+							'Removes unnecessary smooth breathing marks.'
+						)}
+					{/snippet}
+				</DropdownMenu.CheckboxItem>
+			{/if}
 
 			<DropdownMenu.CheckboxItem
-				bind:checked={g.analysis}
-				onSelect={() => (analysisChosen.current = true)}
+				bind:checked={
+					() => (translation ? g.justifyTranslation : g.justify),
+					val => {
+						if (translation) g.justifyTranslation = val
+						else g.justify = val
+					}
+				}
 				closeOnSelect={false}
-				class={item}>
-				{#snippet children({ checked })}
-					{@render row(
-						'analysis',
-						checked,
-						"Marks the selected word's head, dependency bounds, and complements.",
-						undefined,
-						analysisDetail
-					)}
-				{/snippet}
-			</DropdownMenu.CheckboxItem>
-
-			<DropdownMenu.CheckboxItem bind:checked={g.verbs} closeOnSelect={false} class={item}>
-				{#snippet children({ checked })}
-					{@render row(
-						'verbs',
-						checked,
-						'Shows each verb in bold, including infinitives and participles.'
-					)}
-				{/snippet}
-			</DropdownMenu.CheckboxItem>
-
-			<DropdownMenu.CheckboxItem bind:checked={g.colors} closeOnSelect={false} class={item}>
-				{#snippet children({ checked })}
-					{@render row(
-						'colors',
-						checked,
-						'Colours each word according to its case.',
-						undefined,
-						caseLegend
-					)}
-				{/snippet}
-			</DropdownMenu.CheckboxItem>
-
-			<DropdownMenu.CheckboxItem
-				bind:checked={g.smoothBreathings}
-				closeOnSelect={false}
-				class={item}>
-				{#snippet children({ checked })}
-					{@render row(
-						'breathings',
-						checked,
-						'Removes unnecessary smooth breathing marks.'
-					)}
-				{/snippet}
-			</DropdownMenu.CheckboxItem>
-
-			<DropdownMenu.CheckboxItem
-				bind:checked={g.justify}
-				closeOnSelect={false}
-				disabled={!isProse}
+				disabled={!canJustify}
 				class={item}>
 				{#snippet children({ checked })}
 					{@render row('justify', checked, 'Aligns prose to both margins.')}
