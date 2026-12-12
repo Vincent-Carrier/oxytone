@@ -1,6 +1,8 @@
 @reference '$/app.css';
 
-.mem-mode {
+/* Verse layouts only: the toggle is hidden elsewhere, so a mode left on from a
+   poem would blank a prose page with no way to turn it off. */
+.mem-mode :is(.verse, .theater) {
 	.line .w:first-child {
 		@apply inline-block first-letter:text-black;
 	}

@@ -18,11 +18,12 @@
 	// value: only a real interaction should count, and the route assigns to
 	// g.analysis itself.
 
-	// Verse-only feature; greyed rather than hidden, since a menu has room and a
-	// disabled row explains itself where a vanishing one does not.
-	let hasLines = $derived(Boolean(g.content?.querySelector('.line')))
+	// Memorizing goes line by line, so it is offered only where the text itself is
+	// set in lines, drama included. Asked of the layout rather than of `.line`,
+	// which prose has too wherever it quotes verse.
+	let isVerse = $derived(Boolean(g.content?.matches('.verse, .theater')))
 
-	// Likewise for justification, which verse ignores.
+	// Verse ignores justification.
 	let canJustify = $derived(translation || Boolean(g.content?.matches('.prose, .dialogue')))
 
 	const fonts = [
@@ -50,21 +51,26 @@
 			sideOffset={6}
 			align="end"
 			collisionPadding={8}
-			class={['elevated z-50 w-72 bg-white p-1', 'font-sans text-sm text-gray-800']}>
+			class={[
+				'elevated z-50 w-72 bg-white p-1 font-sans text-xs text-gray-800',
+				// What is left of the viewport beside the trigger, as bits-ui measures it.
+				'max-h-(--bits-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain'
+			]}>
 			{#if !translation}
-				<DropdownMenu.CheckboxItem
-					bind:checked={g.memMode}
-					closeOnSelect={false}
-					disabled={!hasLines}
-					class={item}>
-					{#snippet children({ checked })}
-						{@render row(
-							'memorize',
-							checked,
-							'Hides everything but the first letter of each line.'
-						)}
-					{/snippet}
-				</DropdownMenu.CheckboxItem>
+				{#if isVerse}
+					<DropdownMenu.CheckboxItem
+						bind:checked={g.memMode}
+						closeOnSelect={false}
+						class={item}>
+						{#snippet children({ checked })}
+							{@render row(
+								'memorize',
+								checked,
+								'Hides everything but the first letter of each line.'
+							)}
+						{/snippet}
+					</DropdownMenu.CheckboxItem>
+				{/if}
 
 				<DropdownMenu.CheckboxItem
 					bind:checked={g.analysis}
@@ -148,7 +154,7 @@
 						{#snippet children({ checked })}
 							<span class="w-4 shrink-0 self-center text-blue-700"
 								>{checked ? '✓' : ''}</span>
-							<span class={[font.class, 'text-base']}>Alegreya {font.label}</span>
+							<span class={[font.class, 'text-sm']}>Alegreya {font.label}</span>
 						{/snippet}
 					</DropdownMenu.RadioItem>
 				{/each}
@@ -162,7 +168,7 @@
 		<span class="w-4 shrink-0 self-center text-blue-700">{checked ? '✓' : ''}</span>
 		<div class="grow">
 			<div class="font-sans-sc lowercase">{label}</div>
-			<p class="text-xs text-gray-600">{help}</p>
+			<p class="text-[0.65rem] text-gray-600">{help}</p>
 			{@render below?.()}
 		</div>
 		{@render extra?.()}
@@ -177,7 +183,7 @@ does, so it belongs next to it while you're deciding whether to turn it on. -->
 	are abbreviated to the forms a reader already knows from a grammar, which is
 	what lets them fit. -->
 	<div
-		class="font-sans-sc flex justify-between gap-x-1 pt-1 text-xs font-bold whitespace-nowrap lowercase">
+		class="font-sans-sc flex justify-between gap-x-1 pt-1 text-[0.65rem] font-bold whitespace-nowrap lowercase">
 		<span class="text-nom-700">nom.</span>
 		<span class="text-acc-700">acc.</span>
 		<span class="text-dat-700">dat.</span>
@@ -193,7 +199,7 @@ rendered in the style it takes on the page. -->
 {#snippet analysisDetail()}
 	<!-- list-inside rather than the default outside marker: it keeps the bullets
 	flush with the help text above instead of indenting the list as a block. -->
-	<ul class="list-inside list-disc pt-1 text-xs text-gray-600 marker:text-gray-400">
+	<ul class="list-inside list-disc pt-1 text-[0.65rem] text-gray-600 marker:text-gray-400">
 		<li>Its <span class="underline">syntactical head</span> is underlined.</li>
 		<li>The 「bounds of its dependencies」 are bracketed.</li>
 		<li>
@@ -204,7 +210,7 @@ rendered in the style it takes on the page. -->
 	<!-- Only for machine-annotated texts: on a hand-annotated one the caveat is
 	simply false, and it undersells the markings it sits beneath. -->
 	{#if g.autoAnnotated}
-		<p class="pt-1 text-xs text-gray-500 italic">
+		<p class="pt-1 text-[0.65rem] text-gray-500 italic">
 			<strong class="text-gray-700">N.B.</strong>: This text was annotated automatically.
 			Accuracy may vary.
 		</p>
