@@ -121,6 +121,9 @@
           FAIRLOCK = false
           CACHETIMEOUT = 3600
           WRITESTORE = true
+          # Each running render holds its page in the 1 GB heap (-Xmx1g above), and
+          # the default of 32 at once fills it.
+          PARALLEL = 4
 
           # Client/Server Architecture
           HOST = localhost
