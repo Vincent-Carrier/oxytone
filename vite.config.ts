@@ -84,6 +84,10 @@ export default defineConfig(({ command, mode }) => {
 				// handful of cross-references, but a page of Herodotus holds 33,000 words, and
 				// upgrading that many cost half a second before the text could be read.
 				compilerOptions: { customElement: true },
+				// Icons are only ever used as components. Compiled as custom elements, each one
+				// warns custom_element_props_identifier, because it takes its props whole.
+				dynamicCompileOptions: ({ filename }) =>
+					filename.startsWith('~icons/') ? { customElement: false } : undefined,
 				adapter: adapter(),
 				tracing: { server: true },
 				alias: { $: 'src' },

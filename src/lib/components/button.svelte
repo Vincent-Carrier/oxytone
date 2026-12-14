@@ -2,6 +2,7 @@
 	import { Button } from 'bits-ui'
 
 	type Props = { danger?: boolean } & Button.RootProps
+	// svelte-ignore custom_element_props_identifier
 	let { children, class: klass, danger, ...attrs }: Props = $props()
 </script>
 
