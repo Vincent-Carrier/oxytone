@@ -1,4 +1,4 @@
-@reference '$/app.css';
+@reference '../app.css';
 
 section.century {
 	@apply my-8 text-gray-800;

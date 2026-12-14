@@ -90,7 +90,6 @@ export default defineConfig(({ command, mode }) => {
 					filename.startsWith('~icons/') ? { customElement: false } : undefined,
 				adapter: adapter(),
 				tracing: { server: true },
-				alias: { $: 'src' },
 				// Here rather than in Caddy so SvelteKit can nonce its inline hydration
 				// script. connect-src is open because the LLM endpoint is user-supplied:
 				// the custom provider accepts any OpenAI-compatible host, including a

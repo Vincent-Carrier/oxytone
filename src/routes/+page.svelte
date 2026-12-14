@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Button from '$/lib/components/button.svelte'
+	import Button from '#lib/components/button.svelte'
 	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
 	import type { PageProps } from './$types'
 	import { dev } from '$app/env'

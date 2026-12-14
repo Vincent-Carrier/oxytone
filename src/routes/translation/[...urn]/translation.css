@@ -1,4 +1,4 @@
-@reference '$/app.css';
+@reference '../../../app.css';
 
 /* The translation is English prose, not a treebank: no words to click, no
    morphology, no syntax colouring. It keeps the reading column's proportions so

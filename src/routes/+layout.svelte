@@ -1,5 +1,5 @@
 <script lang="ts">
-	import '$/app.css'
+	import '../app.css'
 	import '@fontsource-variable/alegreya/index.css'
 	import '@fontsource-variable/alegreya/wght-italic.css'
 	// Cardo supplies the archaic letters no Alegreya family has a glyph for — see

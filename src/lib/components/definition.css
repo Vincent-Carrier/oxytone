@@ -1,4 +1,4 @@
-@reference '$/app.css';
+@reference '../../app.css';
 
 /* The label is the section divider: it carries the rule, and the dt below it
    drops its own border so the two don't stack into a confusing double line. */
