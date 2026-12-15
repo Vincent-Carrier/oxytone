@@ -11,9 +11,6 @@ importers:
       '@fontsource-variable/alegreya':
         specifier: ^5.2.5
         version: 5.2.5
-      '@fontsource/alegreya':
-        specifier: ^5.2.5
-        version: 5.2.5
       '@fontsource/alegreya-sans':
         specifier: ^5.2.5
         version: 5.2.5
@@ -184,9 +181,6 @@ packages:
 
   '@fontsource/alegreya-sc@5.2.5':
     resolution: {integrity: sha512-VR36n5h70h8Lg5yLvxUEjrCDv4aiyN/34U2SWXKbSNmk5ccU2X885wxUqSqm78agZkBODl27CQ/uSlkHsOOCzA==}
-
-  '@fontsource/alegreya@5.2.5':
-    resolution: {integrity: sha512-Gl5VZCFHNrZsrNBws2imyZZEwp5L8rwdlfykEKDlIV3Gnn+YcRKi5M2lZDkfNlKB+NzE0EUhXqELrZlooiKf1Q==}
 
   '@fontsource/cardo@5.3.0':
     resolution: {integrity: sha512-4G7oLxQRcYyOIoJH0CpZ1Tkc5iLHQPaJoThmp/f8Vz7NFFfn5fspCWkrqhlO6mVAXFruMoOwivyXrvaISJm7uA==}
@@ -1932,8 +1926,6 @@ snapshots:
   '@fontsource/alegreya-sans@5.2.5': {}
 
   '@fontsource/alegreya-sc@5.2.5': {}
-
-  '@fontsource/alegreya@5.2.5': {}
 
   '@fontsource/cardo@5.3.0': {}
 

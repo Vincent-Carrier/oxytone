@@ -39,7 +39,6 @@
 	},
 	"dependencies": {
 		"@fontsource-variable/alegreya": "^5.2.5",
-		"@fontsource/alegreya": "^5.2.5",
 		"@fontsource/alegreya-sans": "^5.2.5",
 		"@fontsource/alegreya-sans-sc": "^5.2.5",
 		"@fontsource/alegreya-sc": "^5.2.5",

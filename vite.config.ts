@@ -31,6 +31,26 @@ const DICT_FILES = [
 	['/wiktionary-cognates.tsv', 'seed/wiktionary-cognates.tsv']
 ] as const
 
+// Fontsource's stylesheets declare a face for every subset a font has, each with
+// a .woff fallback, and the service worker precaches every file the build emits:
+// left alone, every reader downloads 114 font files. Only Latin and Greek ever
+// appear on a page, and every browser the app supports reads woff2.
+const UNUSED_SUBSET = /-(cyrillic|cyrillic-ext|vietnamese)-/
+
+function fontSubsets(): Plugin {
+	return {
+		name: 'oxytone-font-subsets',
+		// Before vite:css, which would otherwise resolve every url() into an asset.
+		enforce: 'pre',
+		transform(code, id) {
+			if (!/\/@fontsource(-variable)?\/.+\.css$/.test(id.split('?')[0])) return
+			return code
+				.replace(/@font-face\s*{[^}]*}/g, face => (UNUSED_SUBSET.test(face) ? '' : face))
+				.replace(/,\s*url\([^)]*\.woff\) format\('woff'\)/g, '')
+		}
+	}
+}
+
 function wiktionary(): Plugin {
 	return {
 		name: 'oxytone-wiktionary',
@@ -114,6 +134,7 @@ export default defineConfig(({ command, mode }) => {
 			}),
 			Icons({ compiler: 'svelte', scale: 1 }),
 			tailwindcss(),
+			fontSubsets(),
 			wiktionary()
 		],
 		// SvelteKit keeps @opentelemetry/api out of the server bundle by package name, and
