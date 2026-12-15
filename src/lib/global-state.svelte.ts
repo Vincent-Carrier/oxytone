@@ -1,6 +1,19 @@
 import { browser } from '$app/env'
 import { SvelteSet } from 'svelte/reactivity'
 
+export const CASES = ['nom', 'acc', 'dat', 'gen', 'voc'] as const
+export type Case = (typeof CASES)[number]
+
+// The theme's `--color-{case}-700` from app.css, converted from oklch to sRGB hex:
+// a colour input takes nothing else. Keep the two in step.
+export const DEFAULT_CASE_COLORS: Record<Case, string> = {
+	nom: '#008236',
+	acc: '#007595',
+	dat: '#a65f00',
+	gen: '#8200db',
+	voc: '#c6005c'
+}
+
 const g = $state({
 	// The treebank's #tb-content element, published by the read route once the
 	// server-rendered HTML is mounted.
@@ -18,6 +31,9 @@ const g = $state({
 	smoothBreathings: stored('smoothBreathings', true),
 	verbs: stored('verbs', true),
 	colors: stored('colors', true),
+	// The reader's own colour for each case, overriding the theme's. A case left
+	// out keeps its default.
+	caseColors: stored<Partial<Record<Case, string>>>('caseColors', {}),
 	// Whether prose is justified rather than ragged right. Verse never is.
 	justify: stored('justify', true),
 	// The same for a translation, apart because the defaults differ: English at this
@@ -49,6 +65,18 @@ if (browser) {
 			localStorage.setItem('justifyTranslation', JSON.stringify(g.justifyTranslation))
 		)
 		$effect(() => localStorage.setItem('font', JSON.stringify(g.font)))
+		$effect(() => localStorage.setItem('caseColors', JSON.stringify(g.caseColors)))
+		// Set on the root as the theme variable itself, so everything coloured by
+		// case follows: the text, the legend in the settings menu, and the case
+		// labels in definitions.
+		$effect(() => {
+			const root = document.documentElement.style
+			for (const c of CASES) {
+				const color = g.caseColors[c]
+				if (color) root.setProperty(`--color-${c}-700`, color)
+				else root.removeProperty(`--color-${c}-700`)
+			}
+		})
 	})
 }
 

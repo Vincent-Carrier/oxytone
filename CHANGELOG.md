@@ -9,6 +9,10 @@ by the day the work landed.
 
 ## 2026-12-15
 
+### Added
+
+- Each case's colour can be changed with a picker beside it in the settings menu, under the colors setting, and reset to the defaults.
+
 ### Removed
 
 - The analysis setting, which marked the selected word's head, the bounds of its dependencies and a verb's complements.

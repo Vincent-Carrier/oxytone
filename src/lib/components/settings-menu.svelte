@@ -2,7 +2,7 @@
 	import { DropdownMenu } from 'bits-ui'
 	import type { Snippet } from 'svelte'
 	import Button from '#lib/components/button.svelte'
-	import g from '#lib/global-state.svelte.js'
+	import g, { CASES, DEFAULT_CASE_COLORS } from '#lib/global-state.svelte.js'
 	import SettingsIcon from '~icons/heroicons/adjustments-horizontal-16-solid'
 	import { clear as clearDictionary, populate, status } from '#lib/dictionary.js'
 
@@ -67,6 +67,15 @@
 
 	// Verse ignores justification, so it is not offered there at all.
 	let canJustify = $derived(translation || Boolean(g.content?.matches('.prose, .dialogue')))
+
+	// Spelled out for Tailwind, which only generates the classes it can find whole.
+	const legend = {
+		nom: 'text-nom-700',
+		acc: 'text-acc-700',
+		dat: 'text-dat-700',
+		gen: 'text-gen-700',
+		voc: 'text-voc-700'
+	}
 
 	const fonts = [
 		{ value: 'serif', label: 'Serif', class: 'font-serif' },
@@ -142,11 +151,11 @@
 							{@render row(
 								'colors',
 								checked,
-								'Colours each word according to its case.',
-								caseLegend
+								'Colours each word according to its case.'
 							)}
 						{/snippet}
 					</DropdownMenu.CheckboxItem>
+					{@render caseColors()}
 
 					<DropdownMenu.CheckboxItem
 						bind:checked={g.verbs}
@@ -234,19 +243,34 @@
 	<span class="w-4 shrink-0 self-center text-right text-blue-700">{checked ? '✓' : ''}</span>
 {/snippet}
 
-<!-- Inline rather than behind a tooltip: this is the key to what the toggle
-does, so it belongs next to it while you're deciding whether to turn it on. -->
-{#snippet caseLegend()}
-	<!-- One line, not wrapped: the five cases read as a single legend, and a
-	second row makes the menu item look like it has grown a paragraph. The names
-	are abbreviated to the forms a reader already knows from a grammar, which is
-	what lets them fit. -->
-	<div
-		class="font-sans-sc flex justify-between gap-x-1 pt-1 text-[0.65rem] font-bold whitespace-nowrap lowercase">
-		<span class="text-nom-700">nom.</span>
-		<span class="text-acc-700">acc.</span>
-		<span class="text-dat-700">dat.</span>
-		<span class="text-gen-700">gen.</span>
-		<span class="text-voc-700">voc.</span>
+<!-- The key to what the colors toggle does, so it sits right under it, with a
+picker beside each case. Outside the checkbox item rather than inside it: a click
+on a picker would otherwise toggle colouring too. The names are abbreviated to
+the forms a reader already knows from a grammar, which is what lets all five fit
+on one line. -->
+{#snippet caseColors()}
+	<div class="flex items-center gap-x-1 px-1 pb-1">
+		<div
+			class="font-sans-sc flex grow justify-between text-[0.65rem] font-bold whitespace-nowrap lowercase">
+			{#each CASES as c (c)}
+				<label class={['flex cursor-pointer items-center gap-x-1', legend[c]]}>
+					{c}.
+					<input
+						type="color"
+						value={g.caseColors[c] ?? DEFAULT_CASE_COLORS[c]}
+						oninput={e => (g.caseColors[c] = e.currentTarget.value)}
+						aria-label="{c}. colour"
+						class={[
+							'size-3.5 cursor-pointer rounded-xs border-0 bg-transparent p-0',
+							'[&::-webkit-color-swatch-wrapper]:p-0',
+							'[&::-webkit-color-swatch]:rounded-xs [&::-webkit-color-swatch]:border-none',
+							'[&::-moz-color-swatch]:rounded-xs [&::-moz-color-swatch]:border-none'
+						]} />
+				</label>
+			{/each}
+		</div>
+		{#if Object.keys(g.caseColors).length > 0}
+			<Button onclick={() => (g.caseColors = {})} class="text-[0.65rem]">reset</Button>
+		{/if}
 	</div>
 {/snippet}
