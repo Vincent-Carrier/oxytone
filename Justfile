@@ -274,8 +274,18 @@ build-local:
 # for the pre-flight checklist.
 [group('deploy')]
 [doc('Build, then deploy to the droplet via Ansible')]
-deploy: build-local
+deploy: push-main build-local
   ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml --skip-tags provision
+
+[private]
+[script]
+push-main:
+  branch=$(git branch --show-current)
+  if [ "$branch" != main ]; then
+    echo "Refusing to deploy from '$branch': check out main first." >&2
+    exit 1
+  fi
+  git push
 
 # The whole playbook: packages, firewall, Caddy, Node, BaseX and Saxon, then the
 # deploy. For a new droplet, or after changing a version in deploy/vars.yml.
