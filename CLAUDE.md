@@ -9,8 +9,7 @@ treebank corpus with LSJ and Wiktionary definitions, and Anki flashcard export.
 - **Frontend**: SvelteKit 5 + TypeScript + Tailwind 4 (`adapter-node`). Words render as plain `<span class="w">` elements carrying their analysis as attributes.
 - **XML backend**: BaseX RESTXQ endpoints (XQuery) serve normalized treebank HTML, dictionary definitions (LSJ + Wiktionary), and the Anki flashcard CSV.
 - **Reverse proxy**: Caddy routes `/basex/*` → BaseX (8080), else → SvelteKit (3000).
-- **LLM**: browser-direct streaming calls to a user-supplied API key (`src/lib/llm/`). No accounts, no server involvement — the key stays in `localStorage`.
-- **Monitoring**: Sentry errors, traces and server logs, in production builds with `PUBLIC_SENTRY_DSN` set (`src/lib/sentry.ts`, `src/hooks.*.ts`, `src/instrumentation.server.ts`). Requests to LLM providers are never reported. The droplet has no `node_modules`, so run a copy of `build/` from outside the repo to check that server dependencies got bundled.
+- **Monitoring**: Sentry errors, traces and server logs, in production builds with `PUBLIC_SENTRY_DSN` set (`src/lib/sentry.ts`, `src/hooks.*.ts`, `src/instrumentation.server.ts`). The droplet has no `node_modules`, so run a copy of `build/` from outside the repo to check that server dependencies got bundled.
 
 ## Commands
 
@@ -112,7 +111,6 @@ in the served CSS.
 ## Layout
 
 - `src/` — SvelteKit frontend ([docs/architecture.md](docs/architecture.md))
-- `src/lib/llm/` — provider adapters, SSE streaming, prompts. `providers.ts` is pure (describes requests); `stream.ts` holds the only fetch.
 - `webapp/` — BaseX RESTXQ endpoints (`.xqm`)
 - `repo/` — shared XQuery modules (normalize, paginate, postag, translations, urn, …)
 - `seed/` — XQuery scripts that build the databases, plus the tracked `wiktionary-defs.tsv` and the Python script that regenerates it

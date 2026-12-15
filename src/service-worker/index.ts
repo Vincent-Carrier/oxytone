@@ -70,17 +70,15 @@ sw.addEventListener('activate', event => {
 sw.addEventListener('fetch', event => {
 	const { request } = event
 
-	// GET only. src/lib/llm/stream.ts POSTs a streaming request to the user's LLM
-	// provider; responding to it here would buffer the body and break the
-	// streaming that is the whole point of that module.
+	// GET only: nothing else is safe to answer from a cache.
 	if (request.method !== 'GET') return
 
 	const url = new URL(request.url)
 
-	// Same-origin only — the other half of the guard above, since the LLM
-	// providers are cross-origin. It also makes this worker a no-op under a bare
-	// `pnpm dev` on :5173, where PUBLIC_BASEX_URL is the cross-origin :8080 rather
-	// than the same-origin /basex/ that `just dev` and production use.
+	// Same-origin only, which leaves Sentry's requests alone and makes this worker
+	// a no-op under a bare `pnpm dev` on :5173, where PUBLIC_BASEX_URL is the
+	// cross-origin :8080 rather than the same-origin /basex/ that `just dev` and
+	// production use.
 	if (url.origin !== sw.location.origin) return
 
 	// The Anki export. A GET, so it needs excluding by path: its URL varies with

@@ -1,4 +1,4 @@
-import { headId, sentenceId, wordId } from '#lib/word.js'
+import { headId, wordId } from '#lib/word.js'
 
 // An index of the words on a page, built once when the treebank mounts.
 //
@@ -13,7 +13,6 @@ export type Treebank = {
 	byId: Map<number, WordElement>
 	// The words depending on each head id, in reading order.
 	childrenOf: Map<number, WordElement[]>
-	bySentence: Map<string, WordElement[]>
 }
 
 // The index for a given body element, built on first use and reused after.
@@ -41,7 +40,6 @@ export function indexTreebank(body: HTMLElement): Treebank {
 	const words = [...body.querySelectorAll<WordElement>('span.w')]
 	const byId = new Map<number, WordElement>()
 	const childrenOf = new Map<number, WordElement[]>()
-	const bySentence = new Map<string, WordElement[]>()
 
 	for (const w of words) {
 		byId.set(wordId(w), w)
@@ -54,16 +52,9 @@ export function indexTreebank(body: HTMLElement): Treebank {
 			if (siblings) siblings.push(w)
 			else childrenOf.set(head, [w])
 		}
-
-		const sentence = sentenceId(w)
-		if (sentence) {
-			const group = bySentence.get(sentence)
-			if (group) group.push(w)
-			else bySentence.set(sentence, [w])
-		}
 	}
 
-	return { words, byId, childrenOf, bySentence }
+	return { words, byId, childrenOf }
 }
 
 // The words immediately depending on `root`, optionally only those whose relation

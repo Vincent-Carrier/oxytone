@@ -5,7 +5,6 @@
 	import Morphology from '#lib/components/morphology.svelte'
 	import Definition from '#lib/components/definition.svelte'
 	import Nav from '#lib/components/nav.svelte'
-	import AskPopover from '#lib/components/ask-popover.svelte'
 	import Button from '#lib/components/button.svelte'
 	import CloseIcon from '~icons/heroicons/x-mark-16-solid'
 	import g, { analysisChosen } from '#lib/global-state.svelte.js'
@@ -16,7 +15,6 @@
 
 	let { data }: PageProps = $props()
 	let lemma = $derived(g.selected ? wordLemma(g.selected) : undefined)
-	let popover = $state<AskPopover>()
 	// See setUpTreebank: the initial focus is a per-page-load thing, but the
 	// attachment it lives in re-runs on every display toggle.
 	let focused = false
@@ -71,25 +69,6 @@
 		clearMarkings()
 		g.selected?.removeAttribute('defined')
 		g.selected = null
-	}
-
-	// `selectionchange` fires continuously while dragging, so act on the gestures
-	// that end a selection instead.
-	function onSelectionEnd(event: Event) {
-		// The listener is on the document, so it also sees clicks inside the
-		// popover itself — which would re-run show(), wiping the answer on every
-		// button press and reopening the popover the moment it's dismissed.
-		//
-		// Scoped to the body rather than the whole treebank: the heading, the
-		// translations list and the page list are all inside #tb-content, and
-		// selecting a title or a translator's name is not a request to translate it.
-		const target = event.target as Node | null
-		if (target && !g.body?.contains(target)) return
-
-		// Both events fire before the browser finalises the selection, so read it a
-		// tick later. A timeout rather than requestAnimationFrame: rAF is throttled
-		// to zero in background tabs, which would silently drop the popover.
-		setTimeout(() => popover?.show())
 	}
 
 	// Wires up the server-rendered treebank once it is in the DOM: publishes its
@@ -163,10 +142,6 @@
 		}
 	}
 </script>
-
-<svelte:document onpointerup={onSelectionEnd} onkeyup={onSelectionEnd} />
-
-<AskPopover bind:this={popover} />
 
 <div class="flex h-screen flex-col print:h-auto" onlemma={ev => (lemma = ev.detail.lemma)}>
 	<Nav column="#tb-content" />
@@ -252,7 +227,7 @@
 						that opened it, so tapping that word again isn't reachable. -->
 						<div class="grow"></div>
 						<!-- Neutral rather than the Button default blue: this dismisses the
-						sheet, it isn't one of the actions in it. Matches the popover's close. -->
+						sheet, it isn't one of the actions in it. -->
 						<Button
 							onclick={closeSheet}
 							class="shrink-0 text-gray-600 hover:bg-gray-100 active:bg-gray-200 lg:hidden"

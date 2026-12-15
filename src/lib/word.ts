@@ -54,10 +54,6 @@ export function headId(w: WordElement): number {
 	return Number(w.getAttribute('head'))
 }
 
-export function sentenceId(w: WordElement): string | undefined {
-	return attr(w, 'sentence')
-}
-
 // Everything the morphology panel shows, gathered in one pass so the component
 // reads the DOM once per selected word rather than once per field.
 export function morphology(w: WordElement): Morphology {
@@ -68,13 +64,6 @@ export function morphology(w: WordElement): Morphology {
 		noun: MORPH.map(k => attr(w, k)).filter((v): v is string => Boolean(v)),
 		verb: VERB_MORPH.map(k => attr(w, k)).filter((v): v is string => Boolean(v))
 	}
-}
-
-// The word as the corpus spells it, which is not always as the page displays it:
-// with breathings off, `toggleSmoothBreathing` rewrites textContent and keeps the
-// original here. `form` is what gets sent to the LLM and into a flashcard.
-export function form(w: WordElement): string {
-	return attr(w, 'form') ?? w.textContent ?? ''
 }
 
 // Shows or hides a word's smooth breathing. The original spelling is stashed in

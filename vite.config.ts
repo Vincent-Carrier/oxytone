@@ -61,7 +61,13 @@ function wiktionary(): Plugin {
 
 export default defineConfig(({ command, mode }) => {
 	// Vite does not load .env into process.env for its own config.
-	const env = loadEnv(mode, process.cwd(), 'SENTRY_')
+	const env = loadEnv(mode, process.cwd(), ['SENTRY_', 'PUBLIC_'])
+	// The only cross-origin hosts the browser talks to: BaseX under a bare
+	// `pnpm dev`, where its URL is absolute, and Sentry's ingest. A relative URL
+	// or an unset DSN parses to null and adds nothing.
+	const connect = [env.PUBLIC_BASEX_URL, env.PUBLIC_SENTRY_DSN]
+		.map(url => URL.parse(url ?? '')?.origin)
+		.filter((origin): origin is string => Boolean(origin))
 
 	return {
 		plugins: [
@@ -91,9 +97,7 @@ export default defineConfig(({ command, mode }) => {
 				adapter: adapter(),
 				tracing: { server: true },
 				// Here rather than in Caddy so SvelteKit can nonce its inline hydration
-				// script. connect-src is open because the LLM endpoint is user-supplied:
-				// the custom provider accepts any OpenAI-compatible host, including a
-				// local Ollama.
+				// script.
 				csp: {
 					mode: 'auto',
 					directives: {
@@ -101,7 +105,7 @@ export default defineConfig(({ command, mode }) => {
 						'img-src': ['self', 'data:'],
 						'style-src': ['self', 'unsafe-inline'],
 						'font-src': ['self', 'data:'],
-						'connect-src': ['*'],
+						'connect-src': ['self', ...connect],
 						'frame-ancestors': ['self'],
 						'base-uri': ['self']
 					}

@@ -7,6 +7,12 @@ sees.
 Dated by commit; the project has no versioned releases, so entries are grouped
 by the day the work landed.
 
+## 2026-12-15
+
+### Removed
+
+- The ask popover and its LLM settings: selecting Greek no longer offers to translate it or answer questions about it. An API key saved in the browser is deleted on the next visit.
+
 ## 2026-12-12
 
 ### Added

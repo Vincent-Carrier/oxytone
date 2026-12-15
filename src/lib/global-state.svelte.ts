@@ -46,6 +46,10 @@ export const analysisChosen = $state({ current: hasStored('analysis') })
 // $effect.root because a module has no component owner to attach an effect to.
 // These live as long as the tab, so they are never torn down.
 if (browser) {
+	// Settings, API key included, that browsers which used the ask popover still
+	// hold. Nothing reads them any more, and a key should not outlive its use.
+	localStorage.removeItem('llm')
+
 	$effect.root(() => {
 		$effect(() => localStorage.setItem('verbs', JSON.stringify(g.verbs)))
 		$effect(() => localStorage.setItem('colors', JSON.stringify(g.colors)))

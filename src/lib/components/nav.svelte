@@ -16,7 +16,7 @@
 	// `tools` turns off the reading aids, for a page that has no treebank to apply
 	// them to: flashcards builds a deck out of selected words, and the
 	// display menu toggles verb marking, syntax colouring and breathings on them.
-	// Settings stays — it holds the LLM API key, which is the app's, not the text's.
+	// Settings stays — the offline data it manages is the app's, not the text's.
 	//
 	// `translation` is for a page of English prose: no reading aids, but a display
 	// menu cut down to how the text is set.
