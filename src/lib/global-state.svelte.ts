@@ -29,8 +29,8 @@ const g = $state({
 	// The words gathered for the flashcard deck, only meaningful while `selecting`.
 	selection: new SvelteSet<WordElement>(),
 	smoothBreathings: stored('smoothBreathings', true),
-	verbs: stored('verbs', true),
-	colors: stored('colors', true),
+	verbs: stored('verbs', false),
+	colors: stored('colors', false),
 	// The reader's own colour for each case, overriding the theme's. A case left
 	// out keeps its default.
 	caseColors: stored<Partial<Record<Case, string>>>('caseColors', {}),
@@ -82,9 +82,8 @@ if (browser) {
 
 export default g
 
-// A persisted display setting. The toggles all default to on: each is a reading
-// aid, so an unconfigured reader should see them all. The fallback is also the SSR
-// value, so the server-rendered markup matches the common case.
+// A persisted display setting. The fallback is also the SSR value, so the
+// server-rendered markup matches a reader who has never changed it.
 function stored<T>(key: string, fallback: T): T {
 	if (!browser) return fallback
 	const store = localStorage.getItem(key)

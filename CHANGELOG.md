@@ -23,6 +23,7 @@ by the day the work landed.
 
 ### Changed
 
+- Verbs in bold and colouring by case start out off.
 - The breathings setting is called "smooth breathings", without a description.
 - The app downloads 768 KB of fonts for offline use instead of 1.8 MB, leaving out the Cyrillic and Vietnamese subsets and the older woff format.
 - The flashcards button opens a menu that stays open while you click words, listing the deck as it grows, with export and clear buttons. Closing it discards the deck, and clearing it now also removes the highlight from the words.
