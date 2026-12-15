@@ -9,6 +9,11 @@ by the day the work landed.
 
 ## 2026-12-15
 
+### Changed
+
+- The flashcards button opens a menu that stays open while you click words, listing the deck as it grows, with export and clear buttons. Closing it discards the deck, and clearing it now also removes the highlight from the words.
+- The display and settings menus are one, named settings, with the offline dictionary below the display settings.
+
 ### Removed
 
 - The ask popover and its LLM settings: selecting Greek no longer offers to translate it or answer questions about it. An API key saved in the browser is deleted on the next visit.

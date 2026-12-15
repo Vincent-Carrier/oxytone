@@ -40,7 +40,7 @@ export const analysisChosen = $state({ current: hasStored('analysis') })
 
 // Persists the toggles that survive a reload. Kept next to the state rather than
 // at the call site so that every mutation persists wherever it comes from: the
-// display menu binds these with `bind:checked`, which writes straight into the
+// settings menu binds these with `bind:checked`, which writes straight into the
 // state without going through any callback a menu could hang persistence off.
 //
 // $effect.root because a module has no component owner to attach an effect to.

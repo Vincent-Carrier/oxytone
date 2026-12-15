@@ -1,6 +1,5 @@
 <script lang="ts">
-	import DisplayMenu from './display-menu.svelte'
-	import FlashcardsButton from './flashcards-button.svelte'
+	import FlashcardsMenu from './flashcards-menu.svelte'
 	import SettingsMenu from './settings-menu.svelte'
 	import Tooltip from './tooltip.svelte'
 	import Button from './button.svelte'
@@ -14,12 +13,13 @@
 	import { dev } from '$app/env'
 
 	// `tools` turns off the reading aids, for a page that has no treebank to apply
-	// them to: flashcards builds a deck out of selected words, and the
-	// display menu toggles verb marking, syntax colouring and breathings on them.
-	// Settings stays — the offline data it manages is the app's, not the text's.
+	// them to: flashcards builds a deck out of selected words, and the settings
+	// menu's display section toggles verb marking, syntax colouring and breathings
+	// on them. The menu itself stays for its offline data, which is the app's, not
+	// the text's.
 	//
 	// `translation` is for a page of English prose: no reading aids, but a display
-	// menu cut down to how the text is set.
+	// section cut down to how the text is set.
 	//
 	// `centered` lines the bar's contents up with a page laid out as a centred
 	// `max-w-4xl px-4 sm:px-8` column, such as search, instead of with the reading
@@ -109,27 +109,8 @@ centred page can confine them to its own column. -->
 			</Button>
 		{/if}
 		{#if tools}
-			<Tooltip>
-				<!-- FlashcardsButton renders buttons of its own, so the tooltip anchors to a
-			wrapping element rather than its default <button>. -->
-				{#snippet child({ props })}
-					<div {...props}>
-						<FlashcardsButton />
-					</div>
-				{/snippet}
-				{#snippet tooltip()}
-					<p class="w-64">
-						Create a deck of flashcards from the words you select. Each card will have
-						the lemma on the front side and a full LSJ definition on its back side. The
-						deck can be imported into Anki or any other software compatible with the
-						Anki format.
-					</p>
-				{/snippet}
-			</Tooltip>
+			<FlashcardsMenu />
 		{/if}
-		{#if tools || translation}
-			<DisplayMenu {translation} />
-		{/if}
-		<SettingsMenu />
+		<SettingsMenu display={tools || translation} {translation} />
 	</div>
 </nav>

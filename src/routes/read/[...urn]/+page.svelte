@@ -89,7 +89,7 @@
 		// hash anchor handled just below.
 		//
 		// Guarded, because this attachment re-runs on every display toggle: without
-		// it, flipping a switch in the display menu would yank focus off the menu
+		// it, flipping a switch in the settings menu would yank focus off the menu
 		// and back onto the text.
 		let content = q('#tb-content')
 		g.content = content
