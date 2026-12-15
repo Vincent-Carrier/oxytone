@@ -9,6 +9,9 @@
 	import StudentIcon from '~icons/heroicons/academic-cap-16-solid'
 	import DownloadIcon from '~icons/heroicons/arrow-down-16-solid'
 	import CloseIcon from '~icons/heroicons/x-mark-16-solid'
+	import DragIcon from '~icons/heroicons/bars-2-16-solid'
+	import CollapseIcon from '~icons/heroicons/chevron-up-16-solid'
+	import ExpandIcon from '~icons/heroicons/chevron-down-16-solid'
 
 	let segments = page.url.pathname.split('/')
 	let count = $derived(g.selection.size)
@@ -25,12 +28,56 @@
 	// only while the reader can see the deck they are building.
 	function setOpen(open: boolean) {
 		g.selecting = open
-		if (!open) clear()
+		if (!open) {
+			clear()
+			moved = null
+		}
 	}
 
 	function clear() {
 		for (const w of g.selection) w.removeAttribute('selected')
 		g.selection.clear()
+	}
+
+	function remove(w: WordElement) {
+		w.removeAttribute('selected')
+		g.selection.delete(w)
+	}
+
+	// The help text and the word list fold away, leaving the header and the
+	// export: the menu hangs over the definition sidebar while it is open.
+	let collapsed = $state(false)
+
+	// Set once the menu is dragged, which takes it from anchored under its button
+	// to fixed at these coordinates. floating-ui would otherwise re-position it on
+	// every resize, snapping it back as the list grows.
+	let moved = $state<{ x: number; y: number } | null>(null)
+
+	function startDrag(event: PointerEvent) {
+		if ((event.target as HTMLElement).closest('button')) return
+		event.preventDefault()
+
+		const box = (event.currentTarget as HTMLElement).closest('[data-flashcards]')!
+		const start = box.getBoundingClientRect()
+		const origin = { x: event.clientX, y: event.clientY }
+		const from = moved ?? { x: start.x, y: start.y }
+
+		// Clamped so the header, and with it the handle, can never leave the screen.
+		const move = (e: PointerEvent) => {
+			moved = {
+				x: Math.min(
+					Math.max(from.x + e.clientX - origin.x, 8),
+					innerWidth - start.width - 8
+				),
+				y: Math.min(Math.max(from.y + e.clientY - origin.y, 8), innerHeight - 40)
+			}
+		}
+		const up = () => {
+			removeEventListener('pointermove', move)
+			removeEventListener('pointerup', up)
+		}
+		addEventListener('pointermove', move)
+		addEventListener('pointerup', up)
 	}
 </script>
 
@@ -61,38 +108,86 @@
 					'elevated z-50 flex w-72 flex-col gap-y-2 bg-white p-2',
 					'font-sans text-xs text-gray-800'
 				]}>
-				<div class="flex items-baseline gap-x-2">
-					<span class="font-sans-sc grow text-gray-600 lowercase">flashcards</span>
-					<Button
-						onclick={() => setOpen(false)}
-						class="shrink-0 text-gray-600 hover:bg-gray-100"
-						aria-label="close">
-						<CloseIcon />
-					</Button>
-				</div>
+				<!-- Through `child` because Popover.Content drops a `style` prop, and a
+				dragged menu needs its own coordinates. The wrapper's transform goes
+				too: a transformed ancestor becomes the containing block of
+				`position: fixed`. -->
+				{#snippet child({ props, wrapperProps })}
+					{@const wrapStyle = (wrapperProps as { style?: string }).style ?? ''}
+					{@const style = (props as { style?: string }).style ?? ''}
+					<div
+						{...wrapperProps}
+						style={moved ? 'position:static;transform:none;min-width:0' : wrapStyle}>
+						<div
+							{...props}
+							data-flashcards
+							style={moved
+								? `${style};position:fixed;left:${moved.x}px;top:${moved.y}px;margin:0`
+								: style}>
+							<!-- svelte-ignore a11y_no_static_element_interactions -->
+							<div
+								onpointerdown={startDrag}
+								class="flex cursor-grab items-baseline gap-x-1 active:cursor-grabbing">
+								<DragIcon class="self-center text-gray-400" />
+								<span class="font-sans-sc grow text-gray-600 lowercase"
+									>flashcards</span>
+								<Button
+									onclick={() => (collapsed = !collapsed)}
+									class="shrink-0 text-gray-600 hover:bg-gray-100"
+									aria-expanded={!collapsed}
+									aria-label={collapsed ? 'expand' : 'collapse'}>
+									{#if collapsed}<ExpandIcon />{:else}<CollapseIcon />{/if}
+								</Button>
+								<Button
+									onclick={() => setOpen(false)}
+									class="shrink-0 text-gray-600 hover:bg-gray-100"
+									aria-label="close">
+									<CloseIcon />
+								</Button>
+							</div>
 
-				<p class="text-gray-600">
-					Click words in the text to add them to a deck. Each card has the lemma on its
-					front and the full LSJ definition on its back. The deck imports into Anki or any
-					software that reads the Anki format.
-				</p>
+							{#if !collapsed}
+								<p class="text-gray-600">
+									Click words in the text to add them to a deck. Each card has the
+									lemma on its front and the full LSJ definition on its back. The
+									deck imports into Anki or any software that reads the Anki
+									format.
+								</p>
 
-				{#if count > 0}
-					<p class="font-serif text-sm">{lemmas.join(', ')}</p>
-				{/if}
+								{#if count > 0}
+									<ul
+										class="max-h-48 overflow-y-auto overscroll-contain border-y border-gray-200 py-1">
+										{#each g.selection as w (w)}
+											<li class="flex items-center gap-x-1">
+												<span class="grow font-sans text-sm"
+													>{lemma(w) ?? w.textContent}</span>
+												<Button
+													onclick={() => remove(w)}
+													class="shrink-0 text-gray-500 hover:bg-gray-100"
+													aria-label="remove {lemma(w) ?? w.textContent}">
+													<CloseIcon />
+												</Button>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							{/if}
 
-				<div class="flex flex-wrap items-baseline gap-x-1">
-					<Button
-						inert={count === 0}
-						href={`${PUBLIC_BASEX_URL}flashcards?${searchParams}`}
-						download="greek-flashcards.csv"
-						onclick={() => setOpen(false)}>
-						<DownloadIcon />
-						{`export ${count} word${count === 1 ? '' : 's'}`}
-					</Button>
-					<div class="grow"></div>
-					<Button onclick={clear} inert={count === 0} danger>clear</Button>
-				</div>
+							<div class="flex flex-wrap items-baseline gap-x-1">
+								<Button
+									inert={count === 0}
+									href={`${PUBLIC_BASEX_URL}flashcards?${searchParams}`}
+									download="greek-flashcards.csv"
+									onclick={() => setOpen(false)}>
+									<DownloadIcon />
+									{`export ${count} word${count === 1 ? '' : 's'}`}
+								</Button>
+								<div class="grow"></div>
+								<Button onclick={clear} inert={count === 0} danger>clear</Button>
+							</div>
+						</div>
+					</div>
+				{/snippet}
 			</Popover.Content>
 		</Popover.Portal>
 	</Popover.Root>
