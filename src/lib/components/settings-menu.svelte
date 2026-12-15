@@ -15,6 +15,7 @@
 
 	// The offline dictionary. Read when the menu opens rather than on mount, so
 	// an IndexedDB round-trip never sits on the read page's critical path.
+	let open = $state(false)
 	let entries = $state<number>()
 	let cognates = $state(0)
 	let busy = $state(false)
@@ -83,10 +84,10 @@
 	]
 </script>
 
-<DropdownMenu.Root onOpenChange={open => open && refresh()}>
+<DropdownMenu.Root bind:open onOpenChange={open => open && refresh()}>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
-			<Button {...props}>
+			<Button {...props} class={[open && 'bg-blue-100 hover:bg-blue-100']}>
 				<SettingsIcon />
 				<span class="max-sm:sr-only">settings</span>
 			</Button>
@@ -110,9 +111,9 @@
 							closeOnSelect={false}
 							class={item}>
 							{#snippet children({ checked })}
-								<span class="w-4 shrink-0 self-center text-blue-700"
-									>{checked ? '✓' : ''}</span>
-								<span class={[font.class, 'text-sm']}>Alegreya {font.label}</span>
+								<span class={[font.class, 'grow text-sm']}
+									>Alegreya {font.label}</span>
+								{@render check(checked)}
 							{/snippet}
 						</DropdownMenu.RadioItem>
 					{/each}
@@ -147,7 +148,6 @@
 								'colors',
 								checked,
 								'Colours each word according to its case.',
-								undefined,
 								caseLegend
 							)}
 						{/snippet}
@@ -189,7 +189,6 @@
 								'analysis',
 								checked,
 								"Marks the selected word's head, dependency bounds, and complements.",
-								undefined,
 								analysisDetail
 							)}
 						{/snippet}
@@ -242,16 +241,19 @@
 	</DropdownMenu.Portal>
 </DropdownMenu.Root>
 
-{#snippet row(label: string, checked: boolean, help: string, extra?: Snippet, below?: Snippet)}
+{#snippet row(label: string, checked: boolean, help: string, below?: Snippet)}
 	<div class="flex w-full items-baseline gap-x-2">
-		<span class="w-4 shrink-0 self-center text-blue-700">{checked ? '✓' : ''}</span>
 		<div class="grow">
 			<div class="font-sans-sc lowercase">{label}</div>
 			<p class="text-[0.65rem] text-gray-600">{help}</p>
 			{@render below?.()}
 		</div>
-		{@render extra?.()}
+		{@render check(checked)}
 	</div>
+{/snippet}
+
+{#snippet check(checked: boolean)}
+	<span class="w-4 shrink-0 self-center text-right text-blue-700">{checked ? '✓' : ''}</span>
 {/snippet}
 
 <!-- Inline rather than behind a tooltip: this is the key to what the toggle
