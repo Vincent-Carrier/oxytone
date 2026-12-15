@@ -62,3 +62,5 @@ CLAUDE.local.md
 
 # Analysis output (seed/complexity.xq)
 out/
+
+.last-deploy

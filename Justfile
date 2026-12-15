@@ -276,6 +276,7 @@ build-local:
 [doc('Build, then deploy to the droplet via Ansible')]
 deploy: push-main build-local
   ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml --skip-tags provision
+  git rev-parse HEAD > .last-deploy
 
 [private]
 [script]
@@ -291,8 +292,9 @@ push-main:
 # deploy. For a new droplet, or after changing a version in deploy/vars.yml.
 [group('deploy')]
 [doc('Set up the droplet, then deploy to it')]
-provision: build-local
+provision: push-main build-local
   ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml
+  git rev-parse HEAD > .last-deploy
 
 [group('deploy')]
 [doc('Tail the BaseX service log on the droplet')]
