@@ -127,8 +127,8 @@
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<div
 								onpointerdown={startDrag}
-								class="flex cursor-grab items-baseline gap-x-1 active:cursor-grabbing">
-								<DragIcon class="self-center text-gray-400" />
+								class="flex cursor-grab items-center gap-x-1 active:cursor-grabbing">
+								<DragIcon class="text-gray-400" />
 								<span class="font-sans-sc grow text-gray-600 lowercase"
 									>flashcards</span>
 								<Button
