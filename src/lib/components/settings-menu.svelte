@@ -249,7 +249,7 @@ on a picker would otherwise toggle colouring too. The names are abbreviated to
 the forms a reader already knows from a grammar, which is what lets all five fit
 on one line. -->
 {#snippet caseColors()}
-	<div class="flex items-center gap-x-1 px-1 pb-1">
+	<div class="flex items-center gap-x-1 px-1 pt-1 pb-1">
 		<div
 			class="font-sans-sc flex grow justify-between text-[0.65rem] font-bold whitespace-nowrap lowercase">
 			{#each CASES as c (c)}
@@ -269,8 +269,12 @@ on one line. -->
 				</label>
 			{/each}
 		</div>
-		{#if Object.keys(g.caseColors).length > 0}
-			<Button onclick={() => (g.caseColors = {})} class="text-[0.65rem]">reset</Button>
-		{/if}
+		<!-- Hidden rather than left out while nothing is customised, so the legend
+		keeps its width when the button appears. -->
+		<Button
+			onclick={() => (g.caseColors = {})}
+			class={['text-[0.65rem]', Object.keys(g.caseColors).length === 0 && 'invisible']}>
+			reset
+		</Button>
 	</div>
 {/snippet}
