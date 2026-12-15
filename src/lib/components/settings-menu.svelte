@@ -69,7 +69,7 @@
 	// which prose has too wherever it quotes verse.
 	let isVerse = $derived(Boolean(g.content?.matches('.verse, .theater')))
 
-	// Verse ignores justification.
+	// Verse ignores justification, so it is not offered there at all.
 	let canJustify = $derived(translation || Boolean(g.content?.matches('.prose, .dialogue')))
 
 	const fonts = [
@@ -79,7 +79,7 @@
 
 	const item = [
 		'flex w-full cursor-pointer items-baseline gap-x-2 rounded-sm px-1 py-1 text-left',
-		'data-highlighted:bg-blue-50 data-disabled:cursor-default data-disabled:text-gray-500'
+		'data-highlighted:bg-blue-50'
 	]
 </script>
 
@@ -103,34 +103,52 @@
 				'max-h-(--bits-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain'
 			]}>
 			{#if display}
-				{#if !translation}
-					{#if isVerse}
-						<DropdownMenu.CheckboxItem
-							bind:checked={g.memMode}
+				<DropdownMenu.RadioGroup bind:value={g.font} aria-label="font">
+					{#each fonts as font (font.value)}
+						<DropdownMenu.RadioItem
+							value={font.value}
 							closeOnSelect={false}
 							class={item}>
 							{#snippet children({ checked })}
-								{@render row(
-									'memorize',
-									checked,
-									'Hides everything but the first letter of each line.'
-								)}
+								<span class="w-4 shrink-0 self-center text-blue-700"
+									>{checked ? '✓' : ''}</span>
+								<span class={[font.class, 'text-sm']}>Alegreya {font.label}</span>
 							{/snippet}
-						</DropdownMenu.CheckboxItem>
-					{/if}
+						</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
 
+				<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
+
+				{#if canJustify}
 					<DropdownMenu.CheckboxItem
-						bind:checked={g.analysis}
-						onSelect={() => (analysisChosen.current = true)}
+						bind:checked={
+							() => (translation ? g.justifyTranslation : g.justify),
+							val => {
+								if (translation) g.justifyTranslation = val
+								else g.justify = val
+							}
+						}
+						closeOnSelect={false}
+						class={item}>
+						{#snippet children({ checked })}
+							{@render row('justify', checked, 'Aligns prose to both margins.')}
+						{/snippet}
+					</DropdownMenu.CheckboxItem>
+				{/if}
+
+				{#if !translation}
+					<DropdownMenu.CheckboxItem
+						bind:checked={g.colors}
 						closeOnSelect={false}
 						class={item}>
 						{#snippet children({ checked })}
 							{@render row(
-								'analysis',
+								'colors',
 								checked,
-								"Marks the selected word's head, dependency bounds, and complements.",
+								'Colours each word according to its case.',
 								undefined,
-								analysisDetail
+								caseLegend
 							)}
 						{/snippet}
 					</DropdownMenu.CheckboxItem>
@@ -149,21 +167,6 @@
 					</DropdownMenu.CheckboxItem>
 
 					<DropdownMenu.CheckboxItem
-						bind:checked={g.colors}
-						closeOnSelect={false}
-						class={item}>
-						{#snippet children({ checked })}
-							{@render row(
-								'colors',
-								checked,
-								'Colours each word according to its case.',
-								undefined,
-								caseLegend
-							)}
-						{/snippet}
-					</DropdownMenu.CheckboxItem>
-
-					<DropdownMenu.CheckboxItem
 						bind:checked={g.smoothBreathings}
 						closeOnSelect={false}
 						class={item}>
@@ -175,40 +178,38 @@
 							)}
 						{/snippet}
 					</DropdownMenu.CheckboxItem>
-				{/if}
 
-				<DropdownMenu.CheckboxItem
-					bind:checked={
-						() => (translation ? g.justifyTranslation : g.justify),
-						val => {
-							if (translation) g.justifyTranslation = val
-							else g.justify = val
-						}
-					}
-					closeOnSelect={false}
-					disabled={!canJustify}
-					class={item}>
-					{#snippet children({ checked })}
-						{@render row('justify', checked, 'Aligns prose to both margins.')}
-					{/snippet}
-				</DropdownMenu.CheckboxItem>
+					<DropdownMenu.CheckboxItem
+						bind:checked={g.analysis}
+						onSelect={() => (analysisChosen.current = true)}
+						closeOnSelect={false}
+						class={item}>
+						{#snippet children({ checked })}
+							{@render row(
+								'analysis',
+								checked,
+								"Marks the selected word's head, dependency bounds, and complements.",
+								undefined,
+								analysisDetail
+							)}
+						{/snippet}
+					</DropdownMenu.CheckboxItem>
 
-				<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
-
-				<DropdownMenu.RadioGroup bind:value={g.font} aria-label="font">
-					{#each fonts as font (font.value)}
-						<DropdownMenu.RadioItem
-							value={font.value}
+					{#if isVerse}
+						<DropdownMenu.CheckboxItem
+							bind:checked={g.memMode}
 							closeOnSelect={false}
 							class={item}>
 							{#snippet children({ checked })}
-								<span class="w-4 shrink-0 self-center text-blue-700"
-									>{checked ? '✓' : ''}</span>
-								<span class={[font.class, 'text-sm']}>Alegreya {font.label}</span>
+								{@render row(
+									'memorize',
+									checked,
+									'Hides everything but the first letter of each line.'
+								)}
 							{/snippet}
-						</DropdownMenu.RadioItem>
-					{/each}
-				</DropdownMenu.RadioGroup>
+						</DropdownMenu.CheckboxItem>
+					{/if}
+				{/if}
 
 				<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
 			{/if}
