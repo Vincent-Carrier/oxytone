@@ -78,7 +78,9 @@
 						{/await}
 						{@render validatedLink('wiktionary.org', 'https://en.wiktionary.org/wiki/')}
 					{:else}
-						{@render validatedLink('lsj.gr', 'https://lsj.gr/wiki/')}
+						<!-- Unchecked: lsj.gr answers any server-side request with a 403,
+						     and this section only exists because LSJ has the entry. -->
+						{@render externalLink('lsj.gr', 'https://lsj.gr/wiki/')}
 					{/if}
 				</div>
 			{/each}
@@ -100,10 +102,10 @@
 	</a>
 {/snippet}
 
-<!-- An external link greyed out unless the target actually exists. LSJ and
-     Wiktionary both hold lemmas the other does not, so a link built by string
-     concatenation lands on a 404 often enough to be worth checking. The HEAD goes
-     through /validate because neither site allows a cross-origin request. -->
+<!-- An external link greyed out unless the target actually exists. A link built
+     by string concatenation can land on a Wiktionary 404, often enough to be
+     worth checking. The HEAD goes through /validate because the site allows no
+     cross-origin request. -->
 {#snippet validatedLink(text: string, baseUrl: string)}
 	{@const searchParams = new URLSearchParams({ url: `${baseUrl}${lemma}` })}
 	{#await ky.head(`/validate?${searchParams}`, { fetch, retry: 0 })}

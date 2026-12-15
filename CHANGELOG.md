@@ -9,6 +9,10 @@ by the day the work landed.
 
 ## 2026-12-15
 
+### Fixed
+
+- The lsj.gr link under an LSJ definition works again; it was always greyed out.
+
 ### Changed
 
 - The flashcards button opens a menu that stays open while you click words, listing the deck as it grows, with export and clear buttons. Closing it discards the deck, and clearing it now also removes the highlight from the words.
