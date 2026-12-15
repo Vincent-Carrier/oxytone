@@ -7,8 +7,8 @@
 	import Nav from '#lib/components/nav.svelte'
 	import Button from '#lib/components/button.svelte'
 	import CloseIcon from '~icons/heroicons/x-mark-16-solid'
-	import g, { analysisChosen } from '#lib/global-state.svelte.js'
-	import { clearMarkings, selectWord } from '#lib/select-word.js'
+	import g from '#lib/global-state.svelte.js'
+	import { selectWord } from '#lib/select-word.js'
 	import { lemma as wordLemma } from '#lib/word.js'
 	import type { Attachment } from 'svelte/attachments'
 	import { fade, fly } from 'svelte/transition'
@@ -66,18 +66,17 @@
 	// The button gives it an explicit affordance, and a reachable one: on a phone
 	// the word that opened the sheet may well be underneath it.
 	function closeSheet() {
-		clearMarkings()
 		g.selected?.removeAttribute('defined')
 		g.selected = null
 	}
 
 	// Wires up the server-rendered treebank once it is in the DOM: publishes its
 	// content element to the global state, takes the document title from its
-	// heading, honours an incoming hash, and picks the default analysis setting.
+	// heading, and honours an incoming hash.
 	//
-	// Re-runs whenever the state in the article's class expression changes, and it
-	// writes `g.analysis` itself, so it must stay idempotent and clean up after
-	// itself — hence the single delegated listener below rather than one per anchor.
+	// Re-runs whenever the state in the article's class expression changes, so it
+	// must stay idempotent and clean up after itself — hence the single delegated
+	// listener below rather than one per anchor.
 	const setUpTreebank: Attachment<HTMLElement> = tb => {
 		const q = (sel: string) => tb.querySelector<HTMLElement>(sel)
 		let title = q('h1')?.textContent ?? 'Oxytone'
@@ -106,12 +105,6 @@
 		// Matched on href rather than #id: the id is a line number ("1.30"), which
 		// would need escaping to be a valid CSS identifier.
 		if (l.hash) q(`a[href="${l.hash}"]`)?.scrollIntoView({ behavior: 'smooth' })
-		g.autoAnnotated = content.dataset.analysis !== 'manual'
-		// Machine-annotated texts default to analysis off, since the markings are
-		// less trustworthy there — but only until the user states a preference.
-		// After that their choice holds across texts, rather than being reset by
-		// whichever one they happen to open next.
-		if (!analysisChosen.current) g.analysis = !g.autoAnnotated
 
 		// Lets a hash anchor be toggled back off, without pushing every line number
 		// onto the history stack.
@@ -128,7 +121,7 @@
 			if (!w || !body?.contains(w)) return
 			// A drag across words ends with a click on whichever word the pointer was
 			// released over. Without this guard every text selection would also select
-			// that word, opening the definition aside and repainting the tree.
+			// that word and open the definition aside.
 			const sel = getSelection()
 			if (sel && !sel.isCollapsed) return
 			selectWord(w)

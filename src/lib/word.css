@@ -15,38 +15,9 @@
 .w {
 	@apply cursor-pointer text-gray-800;
 
-	&.head {
-		@apply underline decoration-2 underline-offset-8;
-	}
-
 	&[defined],
-	&[selected],
-	&.sbj,
-	&.comp-obj,
-	&.acc-obj,
-	&.dat-obj,
-	&.gen-obj {
+	&[selected] {
 		@apply rounded-xs outline-1;
-	}
-
-	&.left-bound,
-	&.right-bound {
-		@apply relative;
-	}
-
-	&.left-bound::before,
-	&.right-bound::after {
-		@apply absolute -bottom-1 rounded-xs font-sans font-normal text-gray-700 not-italic;
-	}
-
-	&.left-bound::before {
-		@apply -top-[6px] -left-3;
-		content: '「';
-	}
-
-	&.right-bound::after {
-		@apply -right-3 -bottom-[11px];
-		content: '」';
 	}
 
 	&[defined] {
@@ -61,8 +32,8 @@
 	   against the finite forms' bold, which asked the variable font for a third
 	   weight to draw a distinction the reader can already get from the morphology
 	   panel — and at this size medium barely separated from the body text anyway.
-	   Colour is not the place to put it back: case and relation colouring own that
-	   channel, and would override anything set here. */
+	   Colour is not the place to put it back: case colouring owns that channel,
+	   and would override anything set here. */
 	.verbs &[pos='verb'] {
 		@apply font-bold text-gray-950;
 	}
@@ -71,36 +42,16 @@
 		@apply text-nom-700;
 	}
 
-	&.sbj {
-		@apply bg-nom-50 outline-nom-200;
-	}
-
 	.syntax &[case='acc.'] {
 		@apply text-acc-700;
-	}
-
-	&.acc-obj {
-		@apply bg-acc-50 outline-acc-200;
-	}
-
-	&.comp-obj {
-		@apply bg-blue-50 outline-blue-200;
 	}
 
 	.syntax &[case='dat.'] {
 		@apply text-dat-700;
 	}
 
-	&.dat-obj {
-		@apply bg-dat-50 outline-dat-200;
-	}
-
 	.syntax &[case='gen.'] {
 		@apply text-gen-700;
-	}
-
-	&.gen-obj {
-		@apply bg-gen-50 outline-gen-200;
 	}
 
 	.syntax &[case='voc.'] {

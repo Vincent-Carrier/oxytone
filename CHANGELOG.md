@@ -9,12 +9,17 @@ by the day the work landed.
 
 ## 2026-12-15
 
+### Removed
+
+- The analysis setting, which marked the selected word's head, the bounds of its dependencies and a verb's complements.
+
 ### Fixed
 
 - The lsj.gr link under an LSJ definition works again; it was always greyed out.
 
 ### Changed
 
+- The breathings setting is called "smooth breathings", without a description.
 - The app downloads 768 KB of fonts for offline use instead of 1.8 MB, leaving out the Cyrillic and Vietnamese subsets and the older woff format.
 - The flashcards button opens a menu that stays open while you click words, listing the deck as it grows, with export and clear buttons. Closing it discards the deck, and clearing it now also removes the highlight from the words.
 - The display and settings menus are one, named settings, with the offline dictionary below the display settings.

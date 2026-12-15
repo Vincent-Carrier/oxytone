@@ -55,16 +55,14 @@ indexes them, and one delegated listener handles every click.
 ## Frontend components (`src/lib/`)
 
 - `word.ts` — reads a word's attributes (lemma, morphology).
-- `treebank.ts` — indexes a page's words by id and head.
-- `select-word.ts` — selecting a word and painting the analysis markings.
+- `treebank.ts` — gathers a page's words once, for the settings that rewrite them.
+- `select-word.ts` — selecting a word for the definition panel and the flashcard deck.
 - `definition.svelte` — LSJ definition lookup (via `webapp/define.xqm`).
 - `morphology.svelte` — displays a word's parsed morphology.
 - `flashcards-menu.svelte` — a pinned menu that, while open, collects clicked words into a deck and links their lemmas to the BaseX `/flashcards` endpoint to download an Anki-importable CSV.
 - `settings-menu.svelte` — display settings for the text, and the offline dictionary and caches.
 - `nav.svelte`, `ref.svelte`, `tooltip.svelte`, `toggle.svelte`, `button.svelte` — UI.
 - `global-state.svelte.ts`, `local-storage.svelte.ts` — rune-based shared state.
-- `class-map.ts` — batch add/remove CSS classes across a set of elements
-  (used for dependency-tree highlighting).
 
 `WordElement` (typed in `src/app.d.ts`) documents the attributes and methods a
 word element exposes.

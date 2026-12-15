@@ -30,30 +30,6 @@ export function lemma(w: WordElement): string {
 	return attr(w, 'lemma') ?? ''
 }
 
-export function pos(w: WordElement): string | undefined {
-	return attr(w, 'pos')
-}
-
-export function relation(w: WordElement): string | undefined {
-	return attr(w, 'relation')
-}
-
-export function wordCase(w: WordElement): string | undefined {
-	return attr(w, 'case')
-}
-
-// The treebank ids are integers and get compared as such — the bracket bounds
-// take the lowest and highest id in a subtree — so they are parsed here rather
-// than left as the strings getAttribute returns. Lexicographic order would put
-// "100880710" after "1008807" and draw the bracket around the wrong span.
-export function wordId(w: WordElement): number {
-	return Number(w.getAttribute('id'))
-}
-
-export function headId(w: WordElement): number {
-	return Number(w.getAttribute('head'))
-}
-
 // Everything the morphology panel shows, gathered in one pass so the component
 // reads the DOM once per selected word rather than once per field.
 export function morphology(w: WordElement): Morphology {

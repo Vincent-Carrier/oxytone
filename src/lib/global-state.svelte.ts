@@ -15,11 +15,6 @@ const g = $state({
 	selecting: false,
 	// The words gathered for the flashcard deck, only meaningful while `selecting`.
 	selection: new SvelteSet<WordElement>(),
-	analysis: stored('analysis', true),
-	// Whether the loaded text's treebank was machine-annotated (GLAUx marks each
-	// sentence `auto` or `manual`). Distinct from `analysis`, which is the user's
-	// toggle and only takes its *initial* value from this.
-	autoAnnotated: false,
 	smoothBreathings: stored('smoothBreathings', true),
 	verbs: stored('verbs', true),
 	colors: stored('colors', true),
@@ -32,11 +27,6 @@ const g = $state({
 	font: stored<'serif' | 'sans'>('font', 'serif'),
 	memMode: false
 })
-
-// Whether the user has ever set `analysis` themselves. Until they do, each text
-// picks the default from its own annotation quality (see the read route); once
-// they have, that choice wins on every text.
-export const analysisChosen = $state({ current: hasStored('analysis') })
 
 // Persists the toggles that survive a reload. Kept next to the state rather than
 // at the call site so that every mutation persists wherever it comes from: the
@@ -59,11 +49,6 @@ if (browser) {
 			localStorage.setItem('justifyTranslation', JSON.stringify(g.justifyTranslation))
 		)
 		$effect(() => localStorage.setItem('font', JSON.stringify(g.font)))
-		// Only once the user has actually toggled it, so this stores their choice
-		// and not the per-text default the read route assigns on every mount.
-		$effect(() => {
-			if (analysisChosen.current) localStorage.setItem('analysis', JSON.stringify(g.analysis))
-		})
 	})
 }
 
@@ -76,8 +61,4 @@ function stored<T>(key: string, fallback: T): T {
 	if (!browser) return fallback
 	const store = localStorage.getItem(key)
 	return store ? JSON.parse(store) : fallback
-}
-
-function hasStored(key: string): boolean {
-	return browser && localStorage.getItem(key) !== null
 }
