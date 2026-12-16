@@ -211,23 +211,8 @@
 				A wrapper inside the aside rather than the aside itself: the aside is now
 				permanent at lg, so the thing that mounts and unmounts — and therefore the
 				thing that can slide — is its contents. It carries the flex column so the
-				header stays pinned and the definition scrolls, exactly as before. -->
+				morphology bar stays pinned and the definition scrolls. -->
 				<div class="flex h-full flex-col" transition:fly={sheetParams()}>
-					<div
-						class="flex shrink-0 items-baseline gap-x-2 border-b-1 border-gray-300 bg-gray-100 px-2 py-1 text-xs lg:px-4">
-						<Morphology word={g.selected} />
-						<!-- Dismissal on mobile: the sheet may well be covering the word
-						that opened it, so tapping that word again isn't reachable. -->
-						<div class="grow"></div>
-						<!-- Neutral rather than the Button default blue: this dismisses the
-						sheet, it isn't one of the actions in it. -->
-						<Button
-							onclick={closeSheet}
-							class="shrink-0 text-gray-600 hover:bg-gray-100 active:bg-gray-200 lg:hidden"
-							aria-label="close">
-							<CloseIcon />
-						</Button>
-					</div>
 					<!-- Keyed so picking another word while the panel is already open fades
 					the entry in rather than swapping it instantly.
 
@@ -248,6 +233,21 @@
 							{/if}
 						</div>
 					{/key}
+					<div
+						class="flex shrink-0 items-baseline gap-x-2 border-t-1 border-gray-300 bg-gray-100 px-2 py-1 text-xs lg:px-4">
+						<Morphology word={g.selected} />
+						<!-- Dismissal on mobile: the sheet may well be covering the word
+						that opened it, so tapping that word again isn't reachable. -->
+						<div class="grow"></div>
+						<!-- Neutral rather than the Button default blue: this dismisses the
+						sheet, it isn't one of the actions in it. -->
+						<Button
+							onclick={closeSheet}
+							class="shrink-0 text-gray-600 hover:bg-gray-100 active:bg-gray-200 lg:hidden"
+							aria-label="close">
+							<CloseIcon />
+						</Button>
+					</div>
 				</div>
 			{:else}
 				<!-- Desktop only, since the mobile sheet is hidden entirely when nothing is

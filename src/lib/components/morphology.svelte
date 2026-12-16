@@ -16,7 +16,6 @@
 	let morpho = $derived([nounMorpho.join(' '), m.verb.join(' ')].filter(Boolean).join(', '))
 </script>
 
-<div class="font-bold">{m.lemma}</div>
 <div class="morphology text-gray-700 italic">
 	{m.pos}
 	{#if morpho}

@@ -27,7 +27,9 @@
 		if (!browser) return [{ source: 'lsj', html: definition }]
 		const doc = new DOMParser().parseFromString(definition, 'text/html')
 		const sections = [...doc.querySelectorAll('section.source')]
-		if (sections.length === 0) return [{ source: 'lsj', html: definition }]
+		// A lemma neither dictionary has comes back as a bare `<div/>`.
+		if (sections.length === 0)
+			return doc.body.textContent.trim() ? [{ source: 'lsj', html: definition }] : []
 		return sections.map(el => ({
 			source: el.getAttribute('data-source') ?? 'lsj',
 			html: el.outerHTML
@@ -61,6 +63,11 @@
 	{:then definition}
 		{@const sources = parseSources(definition)}
 		<div>
+			<!-- Neither dictionary has the word, so the panel would otherwise be blank:
+			     the lemma at least tells the reader what the word is a form of. -->
+			{#if sources.length === 0}
+				<div class="font-bold text-gray-800">{lemma}</div>
+			{/if}
 			{#each sources as { source, html } (source)}
 				<!-- Each source section renders with its own external link at the bottom,
 				     rather than one shared row of links for the whole panel. -->
