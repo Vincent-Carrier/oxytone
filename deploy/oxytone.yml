@@ -21,7 +21,7 @@
     # write-through render cache the server accumulates at runtime.
     data_dir: /opt/oxytone/data
     oxytone_domain: oxytone.xyz
-    basex_version: "13.0"
+    basex_version: "13.2"
     saxon_version: "12-5"
     node_major: "24"
     swap_size: 2G
@@ -118,7 +118,6 @@
           LOGPATH = .logs
           REPOPATH = {{ app_dir }}/repo
           LANG = English
-          FAIRLOCK = false
           CACHETIMEOUT = 3600
           WRITESTORE = true
           # Each running render holds its page in the 1 GB heap (-Xmx1g above), and

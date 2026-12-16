@@ -1,10 +1,9 @@
 # General Options
 DEBUG = true
-DBPATH = /home/vincent/code/paroxytone/data
+DBPATH = /home/vincent/Code/oxytone/data
 LOGPATH = .logs
-REPOPATH = /home/vincent/code/paroxytone/repo
+REPOPATH = /home/vincent/Code/oxytone/repo
 LANG = English
-FAIRLOCK = false
 CACHETIMEOUT = 3600
 WRITESTORE = true
 
@@ -29,7 +28,7 @@ LOGMSGMAXLEN = 1000
 LOGTRACE = true
 
 # HTTP Services
-WEBPATH = /home/vincent/code/paroxytone/webapp
+WEBPATH = /home/vincent/Code/oxytone/webapp
 GZIP = false
 RESTPATH =
 RESTXQPATH =
@@ -41,4 +40,3 @@ AUTHMETHOD = Basic
 
 # Local Options
 INTPARSE = true
-MIXUPDATES = true
