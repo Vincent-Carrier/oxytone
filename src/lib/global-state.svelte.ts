@@ -43,7 +43,6 @@ const g = $state({
 	font: stored<'serif' | 'sans'>('font', 'serif'),
 	// Light or dark, or whichever the system asks for. The inline script in
 	// app.html applies a pinned choice before first paint; this keeps it in step.
-	theme: stored<'system' | 'light' | 'dark'>('theme', 'system'),
 	memMode: false
 })
 
@@ -69,12 +68,6 @@ if (browser) {
 		)
 		$effect(() => localStorage.setItem('font', JSON.stringify(g.font)))
 		$effect(() => localStorage.setItem('caseColors', JSON.stringify(g.caseColors)))
-		$effect(() => localStorage.setItem('theme', JSON.stringify(g.theme)))
-		$effect(() => {
-			const root = document.documentElement.classList
-			root.toggle('light', g.theme === 'light')
-			root.toggle('dark', g.theme === 'dark')
-		})
 		// Set on the root as the theme variable itself, so everything coloured by
 		// case follows: the text, the legend in the settings menu, and the case
 		// labels in definitions.

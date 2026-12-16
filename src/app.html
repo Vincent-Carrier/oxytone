@@ -5,16 +5,6 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#030712" media="(prefers-color-scheme: dark)" />
-		<!-- Before the stylesheets, so a theme pinned in the settings applies to the
-		first paint instead of flashing the system's. The rest of the setting lives
-		in global-state.svelte.ts. -->
-		<script nonce="%sveltekit.nonce%">
-			try {
-				const theme = JSON.parse(localStorage.getItem('theme'))
-				if (theme === 'light' || theme === 'dark')
-					document.documentElement.classList.add(theme)
-			} catch {}
-		</script>
 		<meta
 			name="google-site-verification"
 			content="pSbx800PjFYSNtO4vtO_Zke_53iEF3eCeiEyn0EwZ0U" />

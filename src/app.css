@@ -115,9 +115,8 @@
    which keep their hue on a dark page where the 700s go muddy; a colour the
    reader picked in the settings is set inline on the root and wins either way.
 
-   light-dark() follows `color-scheme`, which the root takes from the system
-   unless the settings menu pins it with a class. It also darkens the browser's
-   own controls: scrollbars, the colour pickers. */
+   light-dark() follows `color-scheme`, which the root takes from the system.
+   It also darkens the browser's own controls: scrollbars, the colour pickers. */
 :root {
 	color-scheme: light dark;
 	background-color: var(--color-white);
@@ -168,14 +167,6 @@
 	--color-dat-700: light-dark(oklch(0.554 0.135 66.442), oklch(0.852 0.199 91.936));
 	--color-gen-700: light-dark(oklch(0.496 0.265 301.924), oklch(0.714 0.203 305.504));
 	--color-voc-700: light-dark(oklch(0.525 0.223 3.958), oklch(0.718 0.202 349.761));
-}
-
-:root.light {
-	color-scheme: light;
-}
-
-:root.dark {
-	color-scheme: dark;
 }
 
 @utility list-dash {
