@@ -219,7 +219,7 @@ declare
   function r:get-page($author, $work-page) {
     let ${ $work, $page } := urn:work-page($work-page)
     let $path := string-join(($author, $work-page), '/')
-    let $cached := db:get('normalized', $path)[1]
+    let $cached := r:cached($path)
     return
       if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
       else if (db:option('debug'))
@@ -229,6 +229,13 @@ declare
       else
         let $rendered := r:render(n:get-normalized($author, $work, $page))
         return (r:cache($path, $rendered), $rendered)
+};
+
+(: The cached rendering at $path. db:get matches a path as a prefix, so a work
+   asked for without a page would otherwise get whichever of its pages was
+   stored first. :)
+declare function r:cached($path) {
+  db:get('normalized', $path)[db:path(.) = $path]
 };
 
 (: Stores a rendered page as a job of its own, which takes the write lock for the

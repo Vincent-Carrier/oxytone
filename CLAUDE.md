@@ -49,7 +49,7 @@ fastest way to check server output — much cheaper than driving a browser:
   among the editions a work has (127 of 634 have 2–5); absent or unknown, the
   oldest wins. `repo/translations.xqm` reads translator and date out of the TEI
   headers, and the read page lists them above its page list.
-- `/define/lsj/{lemma}` — dictionary fragment. `/flashcards?author=&work=&w=` — Anki CSV.
+- `/define/lsj/{lemma}` — dictionary fragment, cached under `define/` in `normalized` like the pages. `/flashcards?author=&work=&w=` — Anki CSV.
 - `/search?h.{field}=&d.{field}=&scope=&manual=&page=` — corpus search JSON over the
   `syntax` DB (`just syntax`; see [docs/architecture.md](docs/architecture.md#search-webappsearchxqm)).
   Percent-encode Greek (`curl -G --data-urlencode 'h.lemma=λέγω'`): Caddy answers raw

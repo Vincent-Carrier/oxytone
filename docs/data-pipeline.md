@@ -99,12 +99,15 @@ database with specific indexing options:
   each of its 130,000 lemmas with its frequency and an accent-free `@key`
   (`syn:key`), and a Latin `@lat` (`syn:lat`), which the search form's
   autocompletion matches a Greek or a transliterated prefix against.
-- **`normalized`** — starts empty; a **write-through cache** of rendered pages.
-  `seed/normalize.xq` warms it offline; `webapp/read.xqm` fills it lazily. It
-  holds the _rendered_ `#tb-content` markup, not the `<treebank>` tree it came
-  from, so a hit is a read with no XSLT — which on a 33,000-word page was about
-  two seconds. That keys the cache to the stylesheet as well as to normalization:
-  after editing either, reset it with `just normalized`.
+- **`normalized`** — starts empty; a **write-through cache** of rendered pages,
+  and of dictionary definitions under `define/{lemma}`. `webapp/read.xqm` and
+  `webapp/define.xqm` fill it lazily; `just prerender` fills all of it (3,426
+  pages and 130,000 definitions, about 3 GB) by requesting every path from a
+  running server. It holds the _rendered_ `#tb-content` markup, not the
+  `<treebank>` tree it came from, so a hit is a read with no XSLT — which on a
+  33,000-word page was about two seconds. That keys the cache to the stylesheets
+  as well as to normalization: after editing either, reset it with
+  `just normalized`.
 
 ## Normalization (`repo/normalize.xqm`)
 
@@ -124,7 +127,7 @@ Each `<w>` keeps `id`/`head`/`relation`, gains a `sentence` attribute, has its
 `lemma` NFC-normalized, and expands its `postag` into morphology attributes
 (`repo/postag.xqm`). Padding/spacing between words is handled by `n:pad-right`.
 
-Results are cached in the `normalized` DB by `read.xqm`; in debug mode
+Results are cached in the `normalized` DB by `read.xqm`, and definitions by `define.xqm`; in debug mode
 (`db:option('debug')`) they are recomputed every request instead. To force a
 rebuild, reset the `normalized` DB (`just normalized`).
 

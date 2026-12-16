@@ -119,4 +119,4 @@ else the division `seed/divisions.xq` chose), anchored on its finest citation.
 
 `just build` pulls, runs `pnpm build`, and restarts `paroxytone.target`
 (systemd). Note: some changes need the Cloudflare cache purged or the
-`normalized` DB reset (it caches rendered pages).
+`normalized` DB reset (it caches rendered pages and definitions).

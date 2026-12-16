@@ -1,5 +1,6 @@
 module namespace def = "oxytone/define";
 import module namespace xsm = "xsm";
+import module namespace r = "oxytone/read" at "read.xqm";
 declare namespace xsl = "http://www.w3.org/1999/XSL/Transform";
 
 declare variable $def:xslt := xsm:stylesheet(
@@ -213,8 +214,18 @@ declare function def:definition-html($lemma) {
   return xslt:transform($entry, $def:xslt)
 };
 
+(: Cached under define/ in the `normalized` database, beside the pages, and
+   written the same way as r:get-page writes them, so `just normalized` and a
+   deploy clear both. :)
 declare
   %rest:path("define/lsj/{$lemma}")
   function def:get-definition($lemma) {
-    def:definition-html($lemma)
+    let $path := `define/{$lemma}`
+    let $cached := r:cached($path)
+    return
+      if (db:option('debug')) then def:definition-html($lemma)
+      else if (exists($cached)) then $cached
+      else
+        let $html := def:definition-html($lemma)
+        return (r:cache($path, $html), $html)
 };
