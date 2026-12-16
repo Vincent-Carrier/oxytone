@@ -60,7 +60,7 @@ Both run `just build-local` (builds `build/` with `PUBLIC_BASEX_URL=/basex/` bak
 Services restart only when something they read at startup changed:
 
 - The `data/` rsync skips `normalized` (the droplet's own render cache) and does **not** delete. A dry run checks it first; only if databases changed does BaseX stop for the copy.
-- Any change to `webapp/` or `repo/` leaves every cached page stale, so the playbook stops BaseX and recreates `normalized` empty. Pages render again on first request, or all at once with `just prerender https://oxytone.xyz/basex 4`.
+- Any change to `webapp/` or `repo/` leaves every cached page stale, so the playbook stops BaseX and recreates `normalized` empty. Pages render again on first request.
 - The web service restarts only when `build/` changed.
 
 ## Verify

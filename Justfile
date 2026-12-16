@@ -28,21 +28,19 @@ wiktionary-seed:
 normalized:
   basex -c "SET UPDINDEX false" -c "SET TEXTINDEX false" -c "SET ATTRINDEX false" -c "CREATE DB normalized"
 
-# Goes through the server rather than writing the cache itself, so it renders
-# exactly what a reader would get, and can warm the droplet's cache too:
-# `just prerender https://oxytone.xyz/basex 4`. Already cached paths come back at
-# once, so an interrupted run picks up where it stopped. The path list is read
-# from this machine's databases, which are the ones the droplet is shipped.
+# Goes through the local server rather than writing the cache itself, so it
+# renders exactly what a reader would get, one request per core. Already cached
+# paths come back at once, so an interrupted run picks up where it stopped.
 [group('db')]
-[doc('Fill the normalized cache with every page and definition, via a running BaseX')]
-prerender url='http://localhost:8080' jobs=num_cpus():
+[doc('Fill the normalized cache with every page and definition, via the local BaseX')]
+prerender:
   #!/usr/bin/env bash
   set -euo pipefail
   paths=$(mktemp)
   trap 'rm -f "$paths"' EXIT
   basex -Q seed/prerender.xq > "$paths"
-  sed 's|.*|url = "{{url}}/&"\noutput = "/dev/null"|' "$paths" \
-    | curl --silent --parallel --parallel-max {{jobs}} --config - --write-out '%{http_code} %{url}\n' \
+  sed 's|.*|url = "http://localhost:8080/&"\noutput = "/dev/null"|' "$paths" \
+    | curl --silent --parallel --parallel-max {{num_cpus()}} --config - --write-out '%{http_code} %{url}\n' \
     | awk -v total="$(wc -l < "$paths")" '
         $1 != 200 { failed++; print }
         NR % 1000 == 0 || NR == total { printf "%d/%d\n", NR, total > "/dev/stderr" }
