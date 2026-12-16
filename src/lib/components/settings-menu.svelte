@@ -111,9 +111,9 @@
 				<DropdownMenu.RadioGroup
 					bind:value={g.font}
 					aria-label="font"
-					class="flex items-center gap-x-2 px-1 py-1">
-					<span class="font-sans-sc grow lowercase">font</span>
-					<div class="grid w-40 grid-cols-2 gap-x-1">
+					class="flex flex-col gap-y-1 px-1 py-1">
+					<span class="font-sans-sc lowercase">font</span>
+					<div class="grid grid-cols-2 gap-x-1">
 						{#each fonts as font (font.value)}
 							<DropdownMenu.RadioItem
 								value={font.value}
