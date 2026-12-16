@@ -107,6 +107,77 @@
 	unicode-range: U+03D8-03FF;
 }
 
+/* Dark mode, as a palette rather than as `dark:` variants: the app colours
+   everything with a handful of scales, including the HTML BaseX serves, so
+   mirroring each scale end for end (50 for 950, 100 for 900, …) darkens every
+   page from this one place. White is the page and the panels on it, black the
+   ink, so the two trade places too. The case colours step up to their 400s,
+   which keep their hue on a dark page where the 700s go muddy; a colour the
+   reader picked in the settings is set inline on the root and wins either way.
+
+   light-dark() follows `color-scheme`, which the root takes from the system
+   unless the settings menu pins it with a class. It also darkens the browser's
+   own controls: scrollbars, the colour pickers. */
+:root {
+	color-scheme: light dark;
+	background-color: var(--color-white);
+
+	/* Between gray 950 (the nav bar) and gray 900 (hover), so both still show
+	   against the page. */
+	--color-white: light-dark(#fff, oklch(17% 0.031 263));
+	--color-black: light-dark(#000, oklch(98.5% 0.002 247.839));
+
+	--color-gray-50: light-dark(oklch(98.5% 0.002 247.839), oklch(13% 0.028 261.692));
+	--color-gray-100: light-dark(oklch(96.7% 0.003 264.542), oklch(21% 0.034 264.665));
+	--color-gray-200: light-dark(oklch(92.8% 0.006 264.531), oklch(27.8% 0.033 256.848));
+	--color-gray-300: light-dark(oklch(87.2% 0.01 258.338), oklch(37.3% 0.034 259.733));
+	--color-gray-400: light-dark(oklch(70.7% 0.022 261.325), oklch(44.6% 0.03 256.802));
+	--color-gray-500: light-dark(oklch(55.1% 0.027 264.364), oklch(55.1% 0.027 264.364));
+	--color-gray-600: light-dark(oklch(44.6% 0.03 256.802), oklch(70.7% 0.022 261.325));
+	--color-gray-700: light-dark(oklch(37.3% 0.034 259.733), oklch(87.2% 0.01 258.338));
+	--color-gray-800: light-dark(oklch(27.8% 0.033 256.848), oklch(92.8% 0.006 264.531));
+	--color-gray-900: light-dark(oklch(21% 0.034 264.665), oklch(96.7% 0.003 264.542));
+	--color-gray-950: light-dark(oklch(13% 0.028 261.692), oklch(98.5% 0.002 247.839));
+
+	--color-blue-50: light-dark(oklch(97% 0.014 254.604), oklch(28.2% 0.091 267.935));
+	--color-blue-100: light-dark(oklch(93.2% 0.032 255.585), oklch(37.9% 0.146 265.522));
+	--color-blue-200: light-dark(oklch(88.2% 0.059 254.128), oklch(42.4% 0.199 265.638));
+	--color-blue-300: light-dark(oklch(80.9% 0.105 251.813), oklch(48.8% 0.243 264.376));
+	--color-blue-400: light-dark(oklch(70.7% 0.165 254.624), oklch(54.6% 0.245 262.881));
+	--color-blue-500: light-dark(oklch(62.3% 0.214 259.815), oklch(62.3% 0.214 259.815));
+	--color-blue-600: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624));
+	--color-blue-700: light-dark(oklch(48.8% 0.243 264.376), oklch(80.9% 0.105 251.813));
+	--color-blue-800: light-dark(oklch(42.4% 0.199 265.638), oklch(88.2% 0.059 254.128));
+	--color-blue-900: light-dark(oklch(37.9% 0.146 265.522), oklch(93.2% 0.032 255.585));
+	--color-blue-950: light-dark(oklch(28.2% 0.091 267.935), oklch(97% 0.014 254.604));
+
+	--color-red-50: light-dark(oklch(97.1% 0.013 17.38), oklch(25.8% 0.092 26.042));
+	--color-red-100: light-dark(oklch(93.6% 0.032 17.717), oklch(39.6% 0.141 25.723));
+	--color-red-200: light-dark(oklch(88.5% 0.062 18.334), oklch(44.4% 0.177 26.899));
+	--color-red-300: light-dark(oklch(80.8% 0.114 19.571), oklch(50.5% 0.213 27.518));
+	--color-red-400: light-dark(oklch(70.4% 0.191 22.216), oklch(57.7% 0.245 27.325));
+	--color-red-500: light-dark(oklch(63.7% 0.237 25.331), oklch(63.7% 0.237 25.331));
+	--color-red-600: light-dark(oklch(57.7% 0.245 27.325), oklch(70.4% 0.191 22.216));
+	--color-red-700: light-dark(oklch(50.5% 0.213 27.518), oklch(80.8% 0.114 19.571));
+	--color-red-800: light-dark(oklch(44.4% 0.177 26.899), oklch(88.5% 0.062 18.334));
+	--color-red-900: light-dark(oklch(39.6% 0.141 25.723), oklch(93.6% 0.032 17.717));
+	--color-red-950: light-dark(oklch(25.8% 0.092 26.042), oklch(97.1% 0.013 17.38));
+
+	--color-nom-700: light-dark(oklch(0.527 0.154 150.069), oklch(0.792 0.209 151.711));
+	--color-acc-700: light-dark(oklch(0.52 0.105 223.128), oklch(0.789 0.154 211.53));
+	--color-dat-700: light-dark(oklch(0.554 0.135 66.442), oklch(0.852 0.199 91.936));
+	--color-gen-700: light-dark(oklch(0.496 0.265 301.924), oklch(0.714 0.203 305.504));
+	--color-voc-700: light-dark(oklch(0.525 0.223 3.958), oklch(0.718 0.202 349.761));
+}
+
+:root.light {
+	color-scheme: light;
+}
+
+:root.dark {
+	color-scheme: dark;
+}
+
 @utility list-dash {
 	list-style: '‒  ' inside;
 }

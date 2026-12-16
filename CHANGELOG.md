@@ -11,6 +11,7 @@ by the day the work landed.
 
 ### Added
 
+- Dark mode, following the system unless pinned to light or dark under theme in the settings menu.
 - Each case's colour can be changed with a picker beside it in the settings menu, under the colors setting, and reset to the defaults.
 
 ### Removed

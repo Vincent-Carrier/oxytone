@@ -77,6 +77,8 @@
 		voc: 'text-voc-700'
 	}
 
+	const themes = ['system', 'light', 'dark'] as const
+
 	const fonts = [
 		{ value: 'serif', label: 'Serif', class: 'font-serif' },
 		{ value: 'sans', label: 'Sans', class: 'font-sans' }
@@ -197,6 +199,22 @@
 
 				<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
 			{/if}
+
+			<div class="px-1 py-1">
+				<span class="font-sans-sc block lowercase">theme</span>
+			</div>
+			<DropdownMenu.RadioGroup bind:value={g.theme} aria-label="theme">
+				{#each themes as theme (theme)}
+					<DropdownMenu.RadioItem value={theme} closeOnSelect={false} class={item}>
+						{#snippet children({ checked })}
+							<span class="grow">{theme}</span>
+							{@render check(checked)}
+						{/snippet}
+					</DropdownMenu.RadioItem>
+				{/each}
+			</DropdownMenu.RadioGroup>
+
+			<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
 
 			<div class="px-1 py-1">
 				<span class="font-sans-sc block lowercase">offline</span>
