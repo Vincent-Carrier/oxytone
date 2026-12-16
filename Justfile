@@ -38,13 +38,14 @@ prerender:
   set -euo pipefail
   paths=$(mktemp)
   trap 'rm -f "$paths"' EXIT
+  echo 'Listing paths…' >&2
   basex -Q seed/prerender.xq > "$paths"
   sed 's|.*|url = "http://localhost:8080/&"\noutput = "/dev/null"|' "$paths" \
-    | curl --silent --parallel --parallel-max {{num_cpus()}} --config - --write-out '%{http_code} %{url}\n' \
+    | curl --silent --no-buffer --parallel --parallel-max {{num_cpus()}} --config - --write-out '%{http_code} %{url}\n' \
     | awk -v total="$(wc -l < "$paths")" '
-        $1 != 200 { failed++; print }
-        NR % 1000 == 0 || NR == total { printf "%d/%d\n", NR, total > "/dev/stderr" }
-        END { if (failed) { print failed " failed"; exit 1 } }'
+        $1 != 200 { failed++; printf "\r\033[K%s\n", $0 > "/dev/stderr" }
+        { printf "\r%d/%d (%d%%), %d failed", NR, total, 100 * NR / total, failed > "/dev/stderr" }
+        END { print "" > "/dev/stderr"; if (failed) exit 1 }'
 
 [group('db')]
 [doc('Build the glaux treebank DB')]
