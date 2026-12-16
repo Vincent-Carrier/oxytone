@@ -130,13 +130,12 @@ declare function n:word($w) {
 };
 
 (: Whether a space belongs between $w and the next word $n. Greek is not uniformly
-   space-separated: closing punctuation and enclitics hug the word before them,
-   opening brackets and an elided apostrophe hug the word after. :)
+   space-separated: closing punctuation hugs the word before it, opening brackets
+   and an elided apostrophe hug the word after. :)
 declare function n:pad-right($w, $n) {
   not($n/@form = ("]", ")", "”", "·", ",", ";", ":", "."))
   and not($w/@form = ("[", "(", "“"))
   and not(matches($w/@form, '’$'))
-  and $n/@lemma != "τε"
 };
 
 (: A sentence's words, spaced. The sliding window pairs each word with the next so
