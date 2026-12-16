@@ -108,19 +108,25 @@
 				'max-h-(--bits-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain'
 			]}>
 			{#if display}
-				<DropdownMenu.RadioGroup bind:value={g.font} aria-label="font">
-					{#each fonts as font (font.value)}
-						<DropdownMenu.RadioItem
-							value={font.value}
-							closeOnSelect={false}
-							class={item}>
-							{#snippet children({ checked })}
-								<span class={[font.class, 'grow text-sm']}
-									>Alegreya {font.label}</span>
-								{@render check(checked)}
-							{/snippet}
-						</DropdownMenu.RadioItem>
-					{/each}
+				<DropdownMenu.RadioGroup
+					bind:value={g.font}
+					aria-label="font"
+					class="flex items-center gap-x-2 px-1 py-1">
+					<span class="font-sans-sc grow lowercase">font</span>
+					<div class="grid w-40 grid-cols-2 gap-x-1">
+						{#each fonts as font (font.value)}
+							<DropdownMenu.RadioItem
+								value={font.value}
+								closeOnSelect={false}
+								class={[
+									font.class,
+									'cursor-pointer rounded-sm px-1 py-0.5 text-center text-sm',
+									'data-highlighted:bg-blue-50 data-[state=checked]:bg-blue-100 data-[state=checked]:text-blue-700'
+								]}>
+								{font.label}
+							</DropdownMenu.RadioItem>
+						{/each}
+					</div>
 				</DropdownMenu.RadioGroup>
 
 				<DropdownMenu.Separator class="my-1 border-t border-gray-200" />
