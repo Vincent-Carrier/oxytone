@@ -102,8 +102,8 @@ database with specific indexing options:
 - **`normalized`** — starts empty; a **write-through cache** of rendered pages,
   and of dictionary definitions under `define/{lemma}`. `webapp/read.xqm` and
   `webapp/define.xqm` fill it lazily; `just prerender` fills all of it (3,426
-  pages and 130,000 definitions, about 3 GB) by requesting every path from a
-  running server. It holds the _rendered_ `#tb-content` markup, not the
+  pages and 130,000 definitions, 4.6 GB) offline, with BaseX stopped, in about
+  20 minutes. It holds the _rendered_ `#tb-content` markup, not the
   `<treebank>` tree it came from, so a hit is a read with no XSLT — which on a
   33,000-word page was about two seconds. That keys the cache to the stylesheets
   as well as to normalization: after editing either, reset it with

@@ -28,24 +28,24 @@ wiktionary-seed:
 normalized:
   basex -c "SET UPDINDEX false" -c "SET TEXTINDEX false" -c "SET ATTRINDEX false" -c "CREATE DB normalized"
 
-# Goes through the local server rather than writing the cache itself, so it
-# renders exactly what a reader would get, one request per core. Already cached
-# paths come back at once, so an interrupted run picks up where it stopped.
+# Renders offline, in parallel batches each stored in one transaction (see
+# seed/prerender.xq). Already cached entries are skipped, so an interrupted run
+# picks up where it stopped.
 [group('db')]
-[doc('Fill the normalized cache with every page and definition, via the local BaseX')]
+[doc('Fill the normalized cache with every page and definition (BaseX stopped)')]
 prerender:
   #!/usr/bin/env bash
   set -euo pipefail
-  paths=$(mktemp)
-  trap 'rm -f "$paths"' EXIT
-  echo 'Listing paths…' >&2
-  basex -Q seed/prerender.xq > "$paths"
-  sed 's|.*|url = "http://localhost:8080/&"\noutput = "/dev/null"|' "$paths" \
-    | curl --silent --no-buffer --parallel --parallel-max {{num_cpus()}} --config - --write-out '%{http_code} %{url}\n' \
-    | awk -v total="$(wc -l < "$paths")" '
-        $1 != 200 { failed++; printf "\r\033[K%s\n", $0 > "/dev/stderr" }
-        { printf "\r%d/%d (%d%%), %d failed", NR, total, 100 * NR / total, failed > "/dev/stderr" }
-        END { print "" > "/dev/stderr"; if (failed) exit 1 }'
+  if curl -s -o /dev/null http://localhost:8080/; then
+    echo 'BaseX is running on :8080. Stop it first: two processes must not write one database.' >&2
+    exit 1
+  fi
+  # Batch progress overwrites itself on one line; anything else, such as an
+  # error, gets a line of its own.
+  basex seed/prerender.xq 2>&1 >/dev/null | awk '
+    /^(read|define): [0-9]+\/[0-9]+$/ { printf "\r\033[K%s", $0; fflush(); next }
+    { printf "\r\033[K%s\n", $0 }
+    END { print "" }'
 
 [group('db')]
 [doc('Build the glaux treebank DB')]
