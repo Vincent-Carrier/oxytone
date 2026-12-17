@@ -4,6 +4,7 @@ import { bindings, defineConfig } from 'cf/config'
 export default defineConfig({
 	worker: {
 		name: 'oxytone',
+		domains: ['oxytone.xyz'],
 		compatibilityDate: '2026-12-01',
 		// AsyncLocalStorage, which Sentry keeps each request's scope in.
 		compatibilityFlags: ['nodejs_als'],

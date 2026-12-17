@@ -10,5 +10,5 @@
 	"sortPackageJson": false,
 	"sortTailwindcss": {},
 	"svelte": {},
-	"ignorePatterns": ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "deploy/**"]
+	"ignorePatterns": ["package-lock.json", "pnpm-lock.yaml", "yarn.lock"]
 }

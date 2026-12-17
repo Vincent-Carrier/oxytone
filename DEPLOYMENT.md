@@ -32,7 +32,7 @@ The Worker reads the bucket through `src/routes/data/[...path]/+server.ts`, at t
     SENTRY_AUTH_TOKEN=
     ```
 
-5. Upload the data, then deploy (below). The Worker answers on its `workers.dev` address. To serve `oxytone.xyz` from it, add `domains: ['oxytone.xyz']` to `worker` in `cloudflare.config.ts` and deploy again; the domain's DNS has to be on Cloudflare.
+5. Upload the data, then deploy (below). The Worker answers on `oxytone.xyz` (`domains` in `cloudflare.config.ts`), whose DNS has to be on Cloudflare.
 
 ## Data
 
