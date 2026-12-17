@@ -209,26 +209,43 @@ declare variable $r:xslt := xsm:stylesheet({
    which is the fix, and the `debug` option bypasses the cache while working on
    the XQuery.
 
-   The handler itself does not update, so it takes only a shared read lock on
-   `normalized` and hits run in parallel. An %updating handler write-locks the
-   database for its whole run, cache hit or not, which queued every reader behind
-   any miss rendering at the time. A miss hands its db:put to r:cache instead. :)
+   The handler does not update: a miss hands its db:put to r:cache. An %updating
+   handler write-locks the database for its whole run, cache hit or not, which
+   queued every reader behind any miss rendering at the time.
+
+   Nor does a miss render while holding a read lock on `normalized`. BaseX holds
+   a query's locks until it ends, so a render behind one kept its read lock for
+   seconds, and the db:put of every finished render waits for all read locks to
+   go. With a few misses in flight, each write drained them all first, and eight
+   concurrent requests ran no faster than one. So the lookup, the only part that
+   reads `normalized`, runs as a job of its own (job:execute would run under the
+   caller's locks), and hands back the page already serialized: a database node
+   returned from it would be read after its lock was gone. Both branches therefore answer with a string, sent as is by the `text`
+   method under the HTML media type. :)
 declare
   %rest:path("/read/{$author}/{$work-page=.+}")
-  %output:method("html")
+  %output:method("text")
+  %output:media-type("text/html")
   function r:get-page($author, $work-page) {
     let ${ $work, $page } := urn:work-page($work-page)
     let $path := string-join(($author, $work-page), '/')
-    let $cached := r:cached($path)
+    let $cached := if (db:option('debug')) then () else
+      let $lookup := job:eval(
+        "declare variable $path external;
+         db:get('normalized', $path)[db:path(.) = $path] ! serialize(., { 'method': 'html' })",
+        { 'path': $path },
+        { 'cache': true() }
+      )
+      return (job:wait($lookup), job:result($lookup))
     return
-      if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
-      else if (db:option('debug'))
-        then r:render(n:get-normalized($author, $work, $page))
-      else if (exists($cached))
-        then $cached
+      if (exists($cached)) then $cached
+      else if (not(p:exists(`{$author}/{$work}`, $page))) then web:error(404, 'No such page')
       else
         let $rendered := r:render(n:get-normalized($author, $work, $page))
-        return (r:cache($path, $rendered), $rendered)
+        return (
+          if (db:option('debug')) then () else r:cache($path, $rendered),
+          serialize($rendered, { 'method': 'html' })
+        )
 };
 
 (: The cached rendering at $path. db:get matches a path as a prefix, so a work
