@@ -40,7 +40,7 @@ declare function local:say($line as xs:string) {
 };
 
 let $_ := store:read('glaux')
-let $works := store:keys()[matches(., '^tlg\d+/tlg\d+$')]
+let $works := store:keys()[matches(., '^tlg\d+/tlg\d+[a-z]?$')]
 let $cached := db:get('normalized')
 let $pages := $cached[not(starts-with(db:path(.), 'define/'))]
 let $definitions := $cached[starts-with(db:path(.), 'define/')][exists(*/node())]

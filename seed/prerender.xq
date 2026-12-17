@@ -41,7 +41,7 @@ declare function local:run($query as xs:string, $bindings as map(*)) {
 };
 
 let $_ := store:read('glaux')
-let $works := store:keys()[matches(., '^tlg\d+/tlg\d+$')]
+let $works := store:keys()[matches(., '^tlg\d+/tlg\d+[a-z]?$')]
 let $wanted := {
   'read': for $work in $works return ($work, p:pager($work)?list ! `{$work}/{.}`),
   'define':
