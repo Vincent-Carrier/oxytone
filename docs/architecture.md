@@ -1,21 +1,19 @@
 # Architecture
 
-Two services behind a Caddy reverse proxy (`Caddyfile`):
+A SvelteKit app on a Cloudflare Worker (`@sveltejs/adapter-cloudflare`, `cloudflare.config.ts`), which reads its data from an R2 bucket. BaseX is not deployed: it builds that data offline, and serves it in development.
 
-| Path prefix     | Service   | Port | Role                                                         |
-| --------------- | --------- | ---- | ------------------------------------------------------------ |
-| `/basex/*`      | BaseX     | 8080 | Serves treebank HTML, LSJ definitions, and the flashcard CSV |
-| everything else | SvelteKit | 3000 | UI, static files, SPA fallback                               |
+| Path            | Answered by                                                                       |
+| --------------- | --------------------------------------------------------------------------------- |
+| `/data/*`       | `src/routes/data/[...path]/+server.ts`: the R2 bucket in production, BaseX in dev |
+| everything else | SvelteKit: UI, static assets                                                      |
 
-`src/lib/api.ts` exposes a `ky` client, `basex`, pointed at `PUBLIC_BASEX_URL`.
+`/data/` holds the corpus index, the pages of the treebank, their translations and the dictionary entries, each a fragment of HTML. `just export` writes them all to `data/r2/` from BaseX (`seed/export.xq`, which documents the keys) and `just upload` syncs that to the bucket, so the data changes independently of the app: a deploy sends neither. `src/lib/api.ts` builds `/data/` URLs and fetches them with the caller's `fetch`.
 
 ## Request flow (reading a text)
 
 1. User navigates to `/read/<author>/<work>/<page>` (a rest param, `[...urn]`).
-2. `src/routes/read/[...urn]/+page.ts` fetches `basex.get('read/<urn>')` as text.
-3. BaseX `webapp/read.xqm` (`r:get-page`) resolves the normalized treebank
-   (from the `normalized` DB cache, or builds it on demand via `normalize.xqm`)
-   and runs an XSLT transform producing HTML.
+2. `src/routes/read/[...urn]/+page.ts` fetches `/data/read/<urn>` as text.
+3. In production that is the file `read/<urn>.html` in R2. In development it is BaseX `webapp/read.xqm` (`r:get-page`), which resolves the normalized treebank (from the `normalized` DB cache, or builds it on demand via `normalize.xqm`) and runs an XSLT transform producing HTML. The R2 file is a copy of that output.
 4. The page injects that HTML; each word is a `<span class="w">` carrying its
    analysis as attributes. Deliberately not a custom element — see below.
 
@@ -59,7 +57,7 @@ indexes them, and one delegated listener handles every click.
 - `select-word.ts` — selecting a word for the definition panel and the flashcard deck.
 - `definition.svelte` — LSJ definition lookup (via `webapp/define.xqm`).
 - `morphology.svelte` — displays a word's parsed morphology.
-- `flashcards-menu.svelte` — a pinned menu that, while open, collects clicked words into a deck and links their lemmas to the BaseX `/flashcards` endpoint to download an Anki-importable CSV.
+- `flashcards-menu.svelte` — a pinned menu that, while open, collects clicked words into a deck and exports it as an Anki-importable CSV.
 - `settings-menu.svelte` — display settings for the text, and the offline dictionary and caches.
 - `nav.svelte`, `ref.svelte`, `tooltip.svelte`, `toggle.svelte`, `button.svelte` — UI.
 - `global-state.svelte.ts`, `local-storage.svelte.ts` — rune-based shared state.
@@ -67,17 +65,13 @@ indexes them, and one delegated listener handles every click.
 `WordElement` (typed in `src/app.d.ts`) documents the attributes and methods a
 word element exposes.
 
-## Flashcards (`webapp/flashcards.xqm`)
+## Flashcards (`flashcards-menu.svelte`)
 
-`GET /flashcards?author=&work=&w=<lemma>&w=<lemma>…` — for each lemma, builds a
-row whose Front is the lemma and Back is the LSJ definition HTML (via the shared
-`def:definition-html` helper in `webapp/define.xqm`, the same HTML the `/define`
-endpoint serves). The rows are tab-serialized with `csv:serialize` and prefixed
-with Anki's `#`-directives (`#notetype:Basic`, `#deck:Greek Vocabulary`,
-`#tags column`, …), returned as a downloadable `greek-flashcards.csv`. Imports
-into Anki as Basic notes tagged `author-… work-…`. No Python involved.
+The deck is built in the browser: for each selected lemma, a row whose Front is the lemma and Back is its definition from `/data/define/`, the same HTML the sidebar shows. The rows are tab-separated, prefixed with Anki's `#`-directives (`#notetype:Basic`, `#deck:Greek Vocabulary`, `#tags column`, …) and downloaded as `greek-flashcards.csv`. Imports into Anki as Basic notes tagged `author-… work-…`. Since the definitions go through the service worker, a deck can be exported offline, with Wiktionary-only backs for lemmas not fetched before.
 
 ## Search (`webapp/search.xqm`)
+
+Development only: production has no BaseX to query the `syntax` DB, so the route 404s there and the links to it render only under `dev`.
 
 `/search` (`src/routes/search/`) finds a head word, optionally with one direct
 dependant, by lemma, relation and morphology, over the nested trees of the

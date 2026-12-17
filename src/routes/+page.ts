@@ -1,9 +1,8 @@
 import type { PageLoad } from './$types'
-import { basex } from '#lib/api.js'
+import { getText } from '#lib/api.js'
 
-export const load: PageLoad = async () => {
-	const res = await basex.get('')
+export const load: PageLoad = async ({ fetch }) => {
 	return {
-		body: await res.text()
+		body: await getText(fetch, 'index')
 	}
 }

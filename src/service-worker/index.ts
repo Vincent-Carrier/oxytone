@@ -75,23 +75,15 @@ sw.addEventListener('fetch', event => {
 
 	const url = new URL(request.url)
 
-	// Same-origin only, which leaves Sentry's requests alone and makes this worker
-	// a no-op under a bare `pnpm dev` on :5173, where PUBLIC_BASEX_URL is the
-	// cross-origin :8080 rather than the same-origin /basex/ that `just dev` and
-	// production use.
+	// Same-origin only, which leaves Sentry's requests alone.
 	if (url.origin !== sw.location.origin) return
 
-	// The Anki export. A GET, so it needs excluding by path: its URL varies with
-	// every selected word, and a cache hit would hand back a deck built from a
-	// different selection.
-	if (url.pathname.startsWith('/basex/flashcards')) return
-
-	// The link checker (src/routes/validate/+server.ts). Needs the Node server, and
+	// The link checker (src/routes/validate/+server.ts). Needs the Worker, and
 	// definition.svelte already greys the link out when it fails, so offline it
 	// degrades correctly on its own.
 	if (url.pathname.startsWith('/validate')) return
 
-	if (url.pathname.startsWith('/basex/define/lsj/')) {
+	if (url.pathname.startsWith('/data/define/')) {
 		event.respondWith(definition(request, url))
 		return
 	}
@@ -116,10 +108,9 @@ sw.addEventListener('fetch', event => {
 // picks up re-normalized text on the next visit.
 function isText(url: URL) {
 	return (
-		url.pathname.startsWith('/basex/read/') ||
-		url.pathname.startsWith('/basex/translate/') ||
-		url.pathname === '/basex/' ||
-		url.pathname === '/basex'
+		url.pathname.startsWith('/data/read/') ||
+		url.pathname.startsWith('/data/translate/') ||
+		url.pathname === '/data/index'
 	)
 }
 
@@ -198,7 +189,7 @@ async function definition(request: Request, url: URL) {
 		const hit = await cache.match(request)
 		if (hit) return hit
 
-		// The path is /basex/define/lsj/{lemma}, percent-encoded.
+		// The path is /data/define/{lemma}, percent-encoded.
 		const lemma = decodeURIComponent(url.pathname.split('/').pop() ?? '')
 		const senses = lemma ? await lookup(lemma).catch(() => undefined) : undefined
 		const html = senses?.length ? wiktionaryHtml(lemma, senses) : offlineMissHtml()

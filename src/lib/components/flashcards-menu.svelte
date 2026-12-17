@@ -2,10 +2,9 @@
 	import { Popover } from 'bits-ui'
 	import { lemma } from '#lib/word.js'
 	import { page } from '$app/state'
-	import { PUBLIC_BASEX_URL } from '$app/env/public'
+	import { dataUrl } from '#lib/api.js'
 	import Button from '#lib/components/button.svelte'
 	import g from '#lib/global-state.svelte.js'
-	import { SvelteURLSearchParams } from 'svelte/reactivity'
 	import StudentIcon from '~icons/heroicons/academic-cap-16-solid'
 	import DownloadIcon from '~icons/heroicons/arrow-down-16-solid'
 	import CloseIcon from '~icons/heroicons/x-mark-16-solid'
@@ -16,13 +15,50 @@
 	let segments = page.url.pathname.split('/')
 	let count = $derived(g.selection.size)
 	let lemmas = $derived([...g.selection].map(w => lemma(w)).filter(Boolean))
-	let searchParams = $derived(
-		new SvelteURLSearchParams([
-			['author', segments[2]],
-			['work', segments[3]],
-			...lemmas.map(l => ['w', l])
-		])
-	)
+
+	// An Anki-importable deck of the selected lemmas. Each row is a Basic note:
+	// Front = lemma, Back = the definition the sidebar shows, tagged with the
+	// work. The leading #-directives tell Anki how to read the file:
+	// tab-separated, HTML enabled, Basic note type, target deck, and which column
+	// holds the tags. Built here from the definitions the reader can already
+	// fetch, which the service worker also answers offline.
+	let exporting = $state(false)
+
+	async function exportDeck() {
+		exporting = true
+		try {
+			const tags = `author-${segments[2]} work-${segments[3]}`
+			const rows = await Promise.all(
+				lemmas.map(async lemma => {
+					const res = await fetch(dataUrl(`define/${encodeURIComponent(lemma)}`))
+					if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${res.url}`)
+					return [lemma, await res.text(), tags].map(field).join('\t')
+				})
+			)
+			const directives = [
+				'#separator:Tab',
+				'#html:true',
+				'#notetype:Basic',
+				'#deck:Greek Vocabulary',
+				'#tags column:3'
+			]
+			const csv = [...directives, ...rows].join('\n') + '\n'
+			const a = document.createElement('a')
+			a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+			a.download = 'greek-flashcards.csv'
+			a.click()
+			URL.revokeObjectURL(a.href)
+			setOpen(false)
+		} finally {
+			exporting = false
+		}
+	}
+
+	// A field holding the separator, a quote or a line break is quoted, with its
+	// quotes doubled, as Anki reads CSV.
+	function field(value: string) {
+		return /[\t"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
+	}
 
 	// The menu being open is flashcard mode: clicking words adds them to the deck
 	// only while the reader can see the deck they are building.
@@ -174,11 +210,7 @@
 							{/if}
 
 							<div class="flex flex-wrap items-baseline gap-x-1">
-								<Button
-									inert={count === 0}
-									href={`${PUBLIC_BASEX_URL}flashcards?${searchParams}`}
-									download="greek-flashcards.csv"
-									onclick={() => setOpen(false)}>
+								<Button inert={count === 0 || exporting} onclick={exportDeck}>
 									<DownloadIcon />
 									{`export ${count} word${count === 1 ? '' : 's'}`}
 								</Button>

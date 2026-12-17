@@ -6,15 +6,14 @@ treebank corpus with LSJ and Wiktionary definitions, and Anki flashcard export.
 
 ## Stack
 
-- **Frontend**: SvelteKit 5 + TypeScript + Tailwind 4 (`adapter-node`). Words render as plain `<span class="w">` elements carrying their analysis as attributes.
-- **XML backend**: BaseX RESTXQ endpoints (XQuery) serve normalized treebank HTML, dictionary definitions (LSJ + Wiktionary), and the Anki flashcard CSV.
-- **Reverse proxy**: Caddy routes `/basex/*` → BaseX (8080), else → SvelteKit (3000).
-- **Monitoring**: Sentry errors, traces and server logs, in production builds with `PUBLIC_SENTRY_DSN` set (`src/lib/sentry.ts`, `src/hooks.*.ts`, `src/instrumentation.server.ts`). The droplet has no `node_modules`, so run a copy of `build/` from outside the repo to check that server dependencies got bundled.
+- **Frontend**: SvelteKit 5 + TypeScript + Tailwind 4, on a Cloudflare Worker (`adapter-cloudflare`, `cloudflare.config.ts`). Words render as plain `<span class="w">` elements carrying their analysis as attributes.
+- **XML backend**: BaseX RESTXQ endpoints (XQuery) render normalized treebank HTML, translations and dictionary definitions (LSJ + Wiktionary). BaseX runs only locally: `just export` writes every fragment to `data/r2/` and `just upload` syncs it to the R2 bucket the Worker reads. `/data/*` (`src/routes/data/[...path]/+server.ts`) serves them, from R2 in production and from BaseX in development.
+- **Monitoring**: Sentry errors, traces and server logs, in production builds with `PUBLIC_SENTRY_DSN` set (`src/lib/sentry.ts`, `src/hooks.*.ts`).
 
 ## Commands
 
-- `just dev` — whole stack behind Caddy on http://localhost:5000 (**preferred**: makes `/basex/*` same-origin, which BaseX needs since it sends no CORS headers)
-- `pnpm dev` — SvelteKit alone on :5173 (or `just svelte`); BaseX fetches fail cross-origin
+- `just dev` — SvelteKit on http://localhost:5173, starting BaseX first if it isn't running
+- `just export` / `just upload` / `just deploy` — data to `data/r2/`, data to R2, app to Cloudflare (see [DEPLOYMENT.md](DEPLOYMENT.md))
 - `pnpm build` / `pnpm check` / `pnpm lint` / `pnpm format`
 - `just basex` — start BaseX HTTP server
 - `just seed` — build all BaseX databases from the corpus (see [docs/data-pipeline.md](docs/data-pipeline.md))
@@ -25,7 +24,7 @@ treebank corpus with LSJ and Wiktionary definitions, and Anki flashcard export.
 
 ## Debugging the backend
 
-`curl` against BaseX (`:8080` directly, or `:5000/basex/` behind Caddy) is the
+`curl` against BaseX (`:8080` directly, or `:5173/data/` through the dev server) is the
 fastest way to check server output — much cheaper than driving a browser:
 
 - `/read/{author}/{work}/{page}` — what the frontend consumes: `#tb-content`
@@ -49,11 +48,11 @@ fastest way to check server output — much cheaper than driving a browser:
   among the editions a work has (127 of 634 have 2–5); absent or unknown, the
   oldest wins. `repo/translations.xqm` reads translator and date out of the TEI
   headers, and the read page lists them above its page list.
-- `/define/lsj/{lemma}` — dictionary fragment, cached under `define/` in `normalized` like the pages. `/flashcards?author=&work=&w=` — Anki CSV.
+- `/define/lsj/{lemma}` — dictionary fragment, cached under `define/` in `normalized` like the pages.
 - `/search?h.{field}=&d.{field}=&scope=&manual=&page=` — corpus search JSON over the
   `syntax` DB (`just syntax`; see [docs/architecture.md](docs/architecture.md#search-webappsearchxqm)).
-  Percent-encode Greek (`curl -G --data-urlencode 'h.lemma=λέγω'`): Caddy answers raw
-  UTF-8 in a URL with a bare 400.
+  Percent-encode Greek (`curl -G --data-urlencode 'h.lemma=λέγω'`). Development only:
+  production has no BaseX to search with.
 
 Page labels are usually numbers, but not always (`praef`, `priora`, `17/18`).
 The route takes everything after the work as the page, so slashed labels work:

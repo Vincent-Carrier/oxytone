@@ -107,7 +107,9 @@ database with specific indexing options:
   `<treebank>` tree it came from, so a hit is a read with no XSLT — which on a
   33,000-word page was about two seconds. That keys the cache to the stylesheets
   as well as to normalization: after editing either, reset it with
-  `just normalized`.
+  `just normalized`. `just export` copies it, with the index and the
+  translations, to `data/r2/` for the R2 bucket production reads (see
+  `seed/export.xq` and [DEPLOYMENT.md](../DEPLOYMENT.md)).
 
 ## Normalization (`repo/normalize.xqm`)
 

@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-node'
+import adapter from '@sveltejs/adapter-cloudflare'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { sveltekit } from '@sveltejs/kit/vite'
@@ -6,11 +6,10 @@ import { sentrySvelteKit } from '@sentry/sveltekit/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import Icons from 'unplugin-icons/vite'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 
 // The Wiktionary dictionary, served to the browser so the service worker can
 // answer definition lookups offline (src/lib/dictionary.ts). 1.9 MB of TSV that
-// Caddy's `encode` takes to ~658 KB on the wire — the whole dictionary for less
+// Cloudflare's compression takes to ~658 KB on the wire — the whole dictionary for less
 // than one gzipped page of Herodotus.
 //
 // A plugin rather than a copy in static/: seed/wiktionary-defs.tsv is the tracked
@@ -79,15 +78,14 @@ function wiktionary(): Plugin {
 	}
 }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
 	// Vite does not load .env into process.env for its own config.
 	const env = loadEnv(mode, process.cwd(), ['SENTRY_', 'PUBLIC_'])
-	// The only cross-origin hosts the browser talks to: BaseX under a bare
-	// `pnpm dev`, where its URL is absolute, and Sentry's ingest. A relative URL
-	// or an unset DSN parses to null and adds nothing.
-	const connect = [env.PUBLIC_BASEX_URL, env.PUBLIC_SENTRY_DSN]
-		.map(url => URL.parse(url ?? '')?.origin)
-		.filter((origin): origin is string => Boolean(origin))
+	// The only cross-origin host the browser talks to. An unset DSN parses to null
+	// and adds nothing.
+	const connect = [URL.parse(env.PUBLIC_SENTRY_DSN ?? '')?.origin].filter(
+		(origin): origin is string => Boolean(origin)
+	)
 
 	return {
 		plugins: [
@@ -115,9 +113,7 @@ export default defineConfig(({ command, mode }) => {
 				dynamicCompileOptions: ({ filename }) =>
 					filename.startsWith('~icons/') ? { customElement: false } : undefined,
 				adapter: adapter(),
-				tracing: { server: true },
-				// Here rather than in Caddy so SvelteKit can nonce its inline hydration
-				// script.
+				// Here so SvelteKit can nonce its inline hydration script.
 				csp: {
 					mode: 'auto',
 					directives: {
@@ -136,25 +132,6 @@ export default defineConfig(({ command, mode }) => {
 			tailwindcss(),
 			fontSubsets(),
 			wiktionary()
-		],
-		// SvelteKit keeps @opentelemetry/api out of the server bundle by package name, and
-		// the droplet has no node_modules to import it from. As a file path it is bundled,
-		// in one copy, which the tracer registered on it depends on.
-		resolve: {
-			alias:
-				command === 'build'
-					? {
-							'@opentelemetry/api': fileURLToPath(
-								import.meta.resolve('@opentelemetry/api')
-							)
-						}
-					: {}
-		},
-		// Bundle ky and Sentry into the adapter-node server output so `build/` is fully
-		// self-contained and can run with `node build` without node_modules present
-		// (see deploy/oxytone.yml — the droplet gets no node_modules).
-		ssr: {
-			noExternal: ['ky', '@sentry/sveltekit']
-		}
+		]
 	}
 })

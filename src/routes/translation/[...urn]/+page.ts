@@ -3,7 +3,7 @@ import { getText } from '#lib/api.js'
 
 // Awaited for the same reason as the treebank on the read route: the translation
 // is the page, so a loading shell would only delay the text it came for.
-export const load: PageLoad = async ({ params, url }) => {
+export const load: PageLoad = async ({ fetch, params, url }) => {
 	// Which edition to read, forwarded from the link the reader followed. A work
 	// can have up to five translations of it, and the endpoint falls back to the
 	// oldest when this is absent — so dropping it here would quietly serve the
@@ -11,7 +11,7 @@ export const load: PageLoad = async ({ params, url }) => {
 	const ed = url.searchParams.get('ed')
 
 	return {
-		translation: await getText(`translate/${params.urn}`, { searchParams: ed ? { ed } : {} }),
+		translation: await getText(fetch, `translate/${params.urn}`, ed ? { ed } : undefined),
 		urn: params.urn
 	}
 }

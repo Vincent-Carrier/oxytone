@@ -6,7 +6,7 @@
 	import Nav from '#lib/components/nav.svelte'
 	import Button from '#lib/components/button.svelte'
 	import Autocomplete, { type Suggestion } from '#lib/components/autocomplete.svelte'
-	import { basex } from '#lib/api.js'
+	import { dataUrl, json } from '#lib/api.js'
 	import Tooltip from '#lib/components/tooltip.svelte'
 	import InfoIcon from '~icons/heroicons/information-circle-16-solid'
 	import SearchIcon from '~icons/heroicons/magnifying-glass-16-solid'
@@ -43,9 +43,9 @@
 
 	const lemmas = async (q: string): Promise<Suggestion[]> => {
 		if (!q.trim()) return []
-		let found = await basex
-			.get('search/lemmas', { searchParams: { q } })
-			.json<{ lemma: string; count: number }[]>()
+		let found = await fetch(dataUrl('search/lemmas', { q })).then(res =>
+			json<{ lemma: string; count: number }[]>(res)
+		)
 		return found.map(l => ({
 			value: l.lemma,
 			label: l.lemma,

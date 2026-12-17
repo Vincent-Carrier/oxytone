@@ -1,103 +1,77 @@
 # Deployment
 
-Oxytone runs on a single DigitalOcean droplet, configured reproducibly with
-Ansible (`deploy/`). The playbook **configures an existing droplet** — it does not
-create the droplet or DNS. Three services run behind Caddy:
+Oxytone runs on Cloudflare: a Worker serves the SvelteKit app and its static assets (`cloudflare.config.ts`, `@sveltejs/adapter-cloudflare`), and an R2 bucket, `oxytone-data`, holds what the app reads: the corpus index, each page of the treebank, its translations and each dictionary entry, as fragments of HTML. BaseX is not deployed. It runs locally, where it builds that data.
 
-| Service          | Port             | systemd unit    | Runs                            |
-| ---------------- | ---------------- | --------------- | ------------------------------- |
-| BaseX (JVM)      | 8080 (localhost) | `oxytone-basex` | `basexhttp`                     |
-| SvelteKit (Node) | 3000 (localhost) | `oxytone-web`   | `node index.js` (adapter-node)  |
-| Caddy            | 80/443           | `caddy`         | reverse proxy + automatic HTTPS |
+The two ship separately:
 
-Caddy routes `/basex/*` → BaseX (prefix stripped), everything else → the Node
-server. ufw denies all inbound except 22/80/443, so BaseX (which runs with no auth
-password) and Node are never publicly reachable.
+| What         | Built by      | Shipped by    | When                                                      |
+| ------------ | ------------- | ------------- | --------------------------------------------------------- |
+| App (Worker) | `pnpm build`  | `just deploy` | a change under `src/`, or to the config                   |
+| Data (R2)    | `just export` | `just upload` | a change to the databases, `webapp/`, `repo/` or the XSLT |
 
-The app is shipped from your **local working copy** by rsync: BaseX RESTXQ modules
-(`webapp/`), shared XQuery (`repo/`), the ~5 GB prebuilt databases (`data/`), and
-the locally-built SvelteKit output (`build/`). Nothing is built on the droplet.
+The Worker reads the bucket through `src/routes/data/[...path]/+server.ts`, at the keys `seed/export.xq` writes. Anything the bucket leaves out is answered there: a lemma with no definition, and a page with no translation.
 
-## First-time setup (out of band)
+## First-time setup
 
-1. Create a droplet (Ubuntu/Debian). Size for ~5 GB of DBs plus the JVM — **≥4 GB
-   RAM, ≥25 GB disk**; more disk headroom is safer since `data/` alone is ~5 GB.
-2. Point DNS at it: an **A record for `oxytone.xyz` → droplet IP** (required before
-   the first deploy, or Caddy's Let's Encrypt issuance fails).
-3. Confirm root SSH access: `ssh root@<DROPLET_IP>`.
-4. Install the Ansible collections once:
-   `ansible-galaxy collection install -r deploy/requirements.yml`
-5. `cp deploy/inventory.ini.example deploy/inventory.ini` and fill in the droplet
-   IP and your SSH key path (gitignored — it holds host details).
-6. `cp deploy/vars.yml.example deploy/vars.yml` and adjust if needed
-   (`deploy/vars.yml` is gitignored — the default domain is already `oxytone.xyz`).
+1. Sign in: `pnpm exec cf auth login`.
+2. Create the bucket: `pnpm exec cf r2 buckets create --name oxytone-data`.
+3. Give rclone access to it. In the dashboard, under R2 → Manage API tokens, create a token with Object Read & Write on `oxytone-data`, then:
 
-7. For error reporting, add to `.env` (gitignored; read by `just build-local`):
+    ```sh
+    rclone config create r2 s3 provider=Cloudflare \
+      access_key_id=<ACCESS_KEY_ID> secret_access_key=<SECRET_ACCESS_KEY> \
+      endpoint=https://<ACCOUNT_ID>.r2.cloudflarestorage.com no_check_bucket=true
+    ```
 
-   ```sh
-   PUBLIC_SENTRY_DSN=   # baked into the build; unset, Sentry is off
-   SENTRY_ORG=          # these three upload source maps, so stack traces are readable
-   SENTRY_PROJECT=
-   SENTRY_AUTH_TOKEN=
-   ```
+4. For error reporting, add to `.env` (gitignored; read at build time):
 
-## Pre-flight (every deploy)
+    ```sh
+    PUBLIC_SENTRY_DSN=   # baked into the build; unset, Sentry is off
+    SENTRY_ORG=          # these three upload source maps, so stack traces are readable
+    SENTRY_PROJECT=
+    SENTRY_AUTH_TOKEN=
+    ```
 
-- [ ] Databases built locally: `just seed` — confirm `data/` holds
-      `glaux/ tei/ lsj/ normalized/` (≈5 GB total).
-- [ ] `just build-local` succeeds (this also runs as the first step of `just deploy`).
-- [ ] `deploy/inventory.ini` points at the droplet; `oxytone.xyz` resolves to it.
+5. Upload the data, then deploy (below). The Worker answers on its `workers.dev` address. To serve `oxytone.xyz` from it, add `domains: ['oxytone.xyz']` to `worker` in `cloudflare.config.ts` and deploy again; the domain's DNS has to be on Cloudflare.
 
-## Deploy
+## Data
 
 ```sh
-just provision   # first deploy, or after changing a version in deploy/vars.yml
-just deploy      # every deploy after that
+just export    # BaseX stopped: prerender what is missing, then write data/r2
+just upload    # sync data/r2 to the bucket
 ```
 
-Both run `just build-local` (builds `build/` with `PUBLIC_BASEX_URL=/basex/` baked in) then the playbook. `provision` runs all of it, starting with `deploy/provision.yml`: system packages, Java, Node, BaseX + Saxon, ufw rules, and Caddy. `deploy` skips that part (the `provision` tag). Either way the playbook writes the systemd units and Caddyfile, rsyncs the app and databases, and gates on health checks (BaseX :8080, web :3000, then `https://oxytone.xyz/`). A failing gate fails the run rather than proceeding.
+`export` runs `just prerender` first, which renders whatever the `normalized` cache is missing (about 20 minutes from empty) and refuses to start while BaseX serves :8080. After a change to the XQuery or the stylesheets, clear the cache first with `just normalized`. The export itself takes about 3 minutes and writes 76,000 files, 3.4 GB.
 
-Services restart only when something they read at startup changed:
+`upload` sends only the files whose checksum changed, and deletes from the bucket what `data/r2` no longer has. The Worker sends the fragments with an hour's `max-age`, so readers see a change within the hour; the service worker refreshes its copy of a text in the background on the next visit.
 
-- The `data/` rsync skips `normalized` (the droplet's own render cache) and does **not** delete. A dry run checks it first; only if databases changed does BaseX stop for the copy.
-- Any change to `webapp/` or `repo/` leaves every cached page stale, so the playbook stops BaseX and recreates `normalized` empty. Pages render again on first request.
-- The web service restarts only when `build/` changed.
-
-## Verify
+## App
 
 ```sh
-curl -I https://oxytone.xyz/                 # 200
-just status                                  # both units active (running)
-just logs-web                                # clean
-```
-
-Then smoke-test in a browser at `https://oxytone.xyz/`:
-
-- [ ] A treebank reading page renders (exercises BaseX `read` + Saxon XSLT).
-- [ ] A word definition opens (`define`).
-- [ ] Flashcard CSV export works (`flashcards.xqm`).
-
-## Rollback
-
-The previous release is whatever `build/` you last shipped. To revert code, rebuild
-from a known-good commit and redeploy:
-
-```sh
-git checkout <last-good-sha>
 just deploy
 ```
 
-Or SSH in and restart the units after restoring a known-good `build/`:
+Builds the Worker and deploys it with the static assets, from `main` only. `just logs` tails the live logs.
+
+Then smoke-test in a browser:
+
+- [ ] A treebank reading page renders (`/data/read/`).
+- [ ] A word definition opens (`/data/define/`).
+- [ ] A translation renders, and another edition of it (`/data/translate/`).
+- [ ] A flashcard deck exports.
+
+## Rollback
+
+Each deploy is a Worker version, and the dashboard can roll back to an earlier one (Workers → oxytone → Deployments). Or redeploy a known-good commit:
 
 ```sh
-ssh root@<DROPLET_IP> 'systemctl restart oxytone-web oxytone-basex'
+git checkout <last-good-sha>
+pnpm exec cf deploy
 ```
+
+The bucket has no versions: to go back, check out the old XQuery, `just normalized`, `just export` and `just upload`.
 
 ## Notes
 
-- `PUBLIC_BASEX_URL` is baked in at **build time** (`$env/static/public`) — always
-  build via `just build-local` (or `just deploy`) so it points at `/basex/`.
-- The droplet's `.basex` config is generated with droplet paths by the playbook;
-  the local `.basex` (hardcoded to `/home/vincent`) is never shipped.
-- The playbook installs the repo's `Caddyfile`, substituting the domain. It sends `Cache-Control` on successful `/basex/` index, read, translate and define responses (an hour in browsers, `s-maxage` a week at a CDN), so a deploy that changes rendered output must also purge the CDN.
-- Saxon jars are mandatory — without them `read`/`define`/flashcards return 500.
+- On the Workers Free plan a request gets 10 ms of CPU. A page of a long text is several MB of HTML that the Worker reads from R2 and renders into the page, which may run past that; if they fail with error 1102, the Paid plan raises the limit to 30 seconds.
+- Corpus search is development-only: it queries the 3.6 GB `syntax` database live, and production has no BaseX.

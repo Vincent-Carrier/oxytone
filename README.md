@@ -76,28 +76,13 @@ their keys never collide. Re-run the whole `seed` (or at least `lsj` then `index
 if the store ever looks wrong; running `index` alone on an empty store drops the
 shortdefs.
 
-### 4. Configure environment variables
-
-The frontend reads the BaseX URL from a `.env` file (gitignored). Create one for
-local development:
+### 4. Run the dev server
 
 ```bash
-echo 'PUBLIC_BASEX_URL=http://localhost:8080/' > .env
+just dev                      # SvelteKit on :5173, starting BaseX on :8080 if needed
 ```
 
-The **trailing slash is required** — the frontend's `ky` client uses this as a
-`prefixUrl`, so it must join cleanly with the relative RESTXQ paths it requests.
-
-### 5. Run the dev servers
-
-In separate terminals:
-
-```bash
-just basex                    # BaseX HTTP server on :8080
-just svelte                   # SvelteKit dev server on :5173
-```
-
-Then open http://localhost:5173.
+In development the app's `/data/` requests are forwarded to BaseX, so an edit to the XQuery shows on the next request.
 
 > **Port 8080 already in use?** BaseX binds to `0.0.0.0:8080`. If another service
 > (e.g. a system Apache Tomcat) holds that port, `just basex` fails with
@@ -105,16 +90,9 @@ Then open http://localhost:5173.
 
 ## Production
 
-The `build` recipe pulls, builds, and restarts the systemd target. In production a
-[Caddy](Caddyfile) reverse proxy routes `/basex/*` → BaseX and everything else →
-SvelteKit — so the production `.env` uses that proxy prefix
-(e.g. `PUBLIC_BASEX_URL=/basex/`) rather than a direct port.
+The app runs on a Cloudflare Worker, and reads the pages, translations and definitions from an R2 bucket that BaseX fills offline. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Troubleshooting
-
-- **`pnpm dev` crashes with `Failed to parse URL` / `Invalid URL`.** The `.env`
-  file is missing, so `PUBLIC_BASEX_URL` is empty. See step 4 above. Remember the
-  trailing slashes.
 
 - **Every BaseX route returns `503 Service Unavailable`** (bare Jetty error page).
   The RESTXQ web context failed to start. Check the `just basex` output for a

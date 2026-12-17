@@ -5,8 +5,8 @@ import { getText } from '#lib/api.js'
 // browser a "Loading ..." shell only to fetch it in a second round-trip delays
 // the text it came for. Server-rendering costs ~75ms of TTFB and pays it back
 // by arriving readable.
-export const load: PageLoad = async ({ params }) => {
+export const load: PageLoad = async ({ fetch, params }) => {
 	return {
-		treebank: await getText(`read/${params.urn}`)
+		treebank: await getText(fetch, `read/${params.urn}`)
 	}
 }

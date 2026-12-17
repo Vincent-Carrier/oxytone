@@ -47,6 +47,23 @@ prerender:
     { printf "\r\033[K%s\n", $0 }
     END { print "" }'
 
+# Everything production serves from the R2 bucket, as files under data/r2 (see
+# seed/export.xq). Starts from a fresh directory so that `upload`, which deletes
+# what the directory no longer holds, never keeps a page that is gone.
+[group('db')]
+[doc('Prerender, then write every page, translation and definition to data/r2')]
+export: prerender
+  rm -rf data/r2
+  basex seed/export.xq
+
+# Through R2's S3 API, since `cf r2 objects put` sends one file per command.
+# Needs an rclone remote named `r2`: see DEPLOYMENT.md. --checksum compares MD5s,
+# which R2 keeps as the ETag of a file this small, so only what changed is sent.
+[group('deploy')]
+[doc('Sync data/r2 to the R2 bucket')]
+upload:
+  rclone sync data/r2 r2:oxytone-data --checksum --fast-list --transfers 32 --progress
+
 [group('db')]
 [doc('Build the glaux treebank DB')]
 glaux:
@@ -149,75 +166,21 @@ complexity:
 basex:
   basexhttp -d
 
+# SvelteKit on :5173, with BaseX behind it: in development /data/ is forwarded to
+# BaseX (src/routes/data/[...path]/+server.ts) rather than read from R2. BaseX is
+# started only if it isn't already running, and is left running on exit.
 [group('dev')]
-[doc('Run SvelteKit alone on :5173 (no Caddy)')]
-svelte:
-  pnpm dev
-
-# Run the whole stack behind Caddy on http://localhost:5000.
-#
-# Going through Caddy (rather than hitting `pnpm dev` on :5173) is what makes
-# /basex/* same-origin: BaseX sends no CORS headers, so the browser blocks a
-# direct cross-port fetch. PUBLIC_BASEX_URL is baked in at build time, so it has
-# to be set here too — same reason as `build-local`.
-#
-# BaseX is started only if it isn't already running, and is left running on exit;
-# Caddy and Vite are stopped with the recipe.
-[group('dev')]
-[doc('Run the whole stack behind Caddy on http://localhost:5000')]
+[doc('Run SvelteKit on http://localhost:5173, starting BaseX if needed')]
 dev:
   #!/usr/bin/env bash
   set -euo pipefail
-  # Job control, so each background job leads its own process group and can be
-  # killed as a group (see cleanup below).
-  set -m
   if ! curl -sf -o /dev/null http://localhost:8080/; then
-    # -S detaches; plain `basexhttp` (and `-d`, which only enables debug output)
-    # runs in the foreground and would block the rest of this recipe.
+    # -S detaches; plain `basexhttp` runs in the foreground and would block.
     echo "starting basex ..."
     basexhttp -S
     until curl -sf -o /dev/null http://localhost:8080/; do sleep 0.5; done
   fi
-  caddy run --config Caddyfile.dev &
-  caddy_pid=$!
-  PUBLIC_BASEX_URL=/basex/ pnpm dev --port 5173 --strictPort &
-  vite_pid=$!
-  # :5000, never Vite's :5173 — PUBLIC_BASEX_URL is the relative /basex/, which
-  # only resolves through Caddy. Opening :5173 directly 404s every BaseX fetch and
-  # leaves the catalogue empty, which reads as a broken app rather than a wrong
-  # URL. Asking rather than just opening, since a browser may already be on it.
-  if [ -t 0 ] && command -v xdg-open >/dev/null; then
-    # Bounded: if Caddy or Vite failed to come up, their own errors are the useful
-    # output, and blocking here would hide them behind a hung prompt.
-    for _ in $(seq 40); do
-      curl -sf -o /dev/null http://localhost:5000/ && break
-      sleep 0.5
-    done
-    read -rp "open http://localhost:5000/ ? [Y/n] " reply
-    case "$reply" in [Nn]*) ;; *) xdg-open http://localhost:5000/ >/dev/null 2>&1 & ;; esac
-  fi
-  # Kill each child's whole process group: pnpm spawns vite as a grandchild, so
-  # signalling pnpm alone would strand the dev server holding port 5173.
-  cleanup() {
-    trap - EXIT INT TERM
-    for pid in $caddy_pid $vite_pid; do
-      kill -- -$pid 2>/dev/null || kill $pid 2>/dev/null || true
-    done
-    # Escalate: both hold their listening sockets open briefly after SIGTERM, and
-    # a lingering vite keeps :5173 bound so the next `just dev` fails to start.
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-      if ! kill -0 $caddy_pid 2>/dev/null && ! kill -0 $vite_pid 2>/dev/null; then
-        return 0
-      fi
-      sleep 0.2
-    done
-    for pid in $caddy_pid $vite_pid; do
-      kill -9 -- -$pid 2>/dev/null || kill -9 $pid 2>/dev/null || true
-    done
-  }
-  trap cleanup EXIT INT TERM
-  echo "oxytone -> http://localhost:5000"
-  wait -n $caddy_pid $vite_pid
+  pnpm dev --port 5173 --strictPort --open
 
 
 [group('install')]
@@ -277,24 +240,12 @@ release tag:
   gh release create {{tag}} corpus.zip --title {{tag}} --notes "Corpus archive: glaux/, tei/tlg0012/, lsj/"
   rm -f corpus.zip
 
-# Build the SvelteKit adapter-node output for production. PUBLIC_BASEX_URL is a
-# build-time ($env/static/public) var, so it must be set here for the deployed
-# app to reach BaseX through Caddy. During SSR the relative prefix is swapped for
-# a direct localhost call (see src/lib/api.ts). Produces a self-contained build/
-# (see ssr.noExternal in vite.config.ts).
+# Builds the Worker and deploys it with the static assets. The data it reads is
+# in R2, uploaded separately by `just upload`, so an app deploy sends neither.
 [group('deploy')]
-[doc('Build the production SvelteKit output into build/')]
-build-local:
-  PUBLIC_BASEX_URL=/basex/ pnpm build
-
-# Deploy to the droplet in deploy/inventory.ini. Builds the frontend first, then
-# runs the Ansible playbook (which rsyncs webapp/, repo/, the prebuilt data/ DBs,
-# and build/), skipping the system setup that `provision` does. See DEPLOYMENT.md
-# for the pre-flight checklist.
-[group('deploy')]
-[doc('Build, then deploy to the droplet via Ansible')]
-deploy: push-main build-local
-  ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml --skip-tags provision
+[doc('Build, then deploy the Worker to Cloudflare')]
+deploy: push-main
+  pnpm exec cf deploy
   git rev-parse HEAD > .last-deploy
 
 [private]
@@ -307,25 +258,8 @@ push-main:
   fi
   git push
 
-# The whole playbook: packages, firewall, Caddy, Node, BaseX and Saxon, then the
-# deploy. For a new droplet, or after changing a version in deploy/vars.yml.
+# `cf` has no live log tail yet, so this borrows Wrangler's for the one command.
 [group('deploy')]
-[doc('Set up the droplet, then deploy to it')]
-provision: push-main build-local
-  ANSIBLE_CONFIG=deploy/ansible.cfg ansible-playbook -i deploy/inventory.ini deploy/oxytone.yml -e @deploy/vars.yml
-  git rev-parse HEAD > .last-deploy
-
-[group('deploy')]
-[doc('Tail the BaseX service log on the droplet')]
-logs-basex:
-  ansible oxytone -i deploy/inventory.ini -a 'journalctl -u oxytone-basex -f -n 200'
-
-[group('deploy')]
-[doc('Tail the web service log on the droplet')]
-logs-web:
-  ansible oxytone -i deploy/inventory.ini -a 'journalctl -u oxytone-web -f -n 200'
-
-[group('deploy')]
-[doc('Show systemd status for both services on the droplet')]
-status:
-  ansible oxytone -i deploy/inventory.ini -a 'systemctl status oxytone-basex oxytone-web --no-pager'
+[doc("Tail the Worker's live logs")]
+logs:
+  pnpm dlx wrangler tail oxytone
