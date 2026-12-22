@@ -4,4 +4,4 @@ allowBuilds:
     workerd: true
 minimumReleaseAgeExclude:
     - '@sveltejs/adapter-node@6.0.0'
-    - '@sveltejs/kit@3.0.0'
+    - '@sveltejs/kit@3.6.0'

@@ -137,7 +137,7 @@
 {/snippet}
 
 {#snippet field(side: 'h' | 'd', f: Field)}
-	{@const name = `${side}.${f.name}`}
+	{const name = $derived(`${side}.${f.name}`)}
 	<!-- A fixed label width, wide enough for "part of speech", lines the fields
 	up in a column across the rows. -->
 	<div class="flex items-baseline gap-x-3">
@@ -271,7 +271,7 @@
 	{:else if data.error}
 		<p class="mt-8 text-red-700">{data.error}</p>
 	{:else if data.results}
-		{@const r = data.results}
+		{const r = $derived(data.results)}
 		<p class="font-sans-sc mt-8 mb-2 text-sm text-gray-600 lowercase">
 			{#if r.total === 0}
 				no matches

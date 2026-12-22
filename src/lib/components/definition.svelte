@@ -67,7 +67,7 @@
 			</div>
 		</div>
 	{:then definition}
-		{@const sources = parseSources(definition)}
+		{const sources = $derived(parseSources(definition))}
 		<div>
 			<!-- Neither dictionary has the word, so the panel would otherwise be blank:
 			     the lemma at least tells the reader what the word is a form of. -->
@@ -120,7 +120,7 @@
      worth checking. The HEAD goes through /validate because the site allows no
      cross-origin request. -->
 {#snippet validatedLink(text: string, baseUrl: string)}
-	{@const searchParams = new URLSearchParams({ url: `${baseUrl}${lemma}` })}
+	{const searchParams = $derived(new URLSearchParams({ url: `${baseUrl}${lemma}` }))}
 	{#await ky.head(`/validate?${searchParams}`, { fetch, retry: 0 })}
 		{@render externalLink(text, baseUrl)}
 	{:then}

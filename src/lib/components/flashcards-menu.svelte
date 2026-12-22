@@ -149,8 +149,8 @@
 				too: a transformed ancestor becomes the containing block of
 				`position: fixed`. -->
 				{#snippet child({ props, wrapperProps })}
-					{@const wrapStyle = (wrapperProps as { style?: string }).style ?? ''}
-					{@const style = (props as { style?: string }).style ?? ''}
+					{const wrapStyle = $derived((wrapperProps as { style?: string }).style ?? '')}
+					{const style = $derived((props as { style?: string }).style ?? '')}
 					<div
 						{...wrapperProps}
 						style={moved ? 'position:static;transform:none;min-width:0' : wrapStyle}>
