@@ -126,7 +126,12 @@ export default defineConfig(({ mode }) => {
 						'base-uri': ['self']
 					}
 				},
-				inlineStyleThreshold: 2048
+				inlineStyleThreshold: 2048,
+				// Root-absolute asset paths. Relative ones put `../../service-worker.js` in the
+				// inline script that registers the service worker on `load`, which resolves
+				// against the URL at that moment: a client-side navigation before then
+				// registers it under the new page's directory, with that as its scope.
+				paths: { relative: false }
 			}),
 			Icons({ compiler: 'svelte', scale: 1 }),
 			tailwindcss(),
