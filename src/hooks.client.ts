@@ -9,9 +9,14 @@ const sameOrigin = (url: string) => URL.parse(url, location.href)?.origin === lo
 Sentry.init({
 	...sentryOptions,
 	// SvelteKit's inline script registers the service worker without catching a
-	// rejection. Scrapers and in-app browsers that refuse it lose only offline
-	// reading. Chromium and WebKit word the failure differently.
-	ignoreErrors: ['Failed to register a ServiceWorker', 'service-worker.js load failed'],
+	// rejection. Scrapers and in-app browsers that refuse to fetch it lose only
+	// offline reading. Chromium and WebKit word the failure differently. Both
+	// patterns require the worker at the site root, and Chromium's requires a fetch
+	// that got no answer, so a wrong path or an HTTP error is still reported.
+	ignoreErrors: [
+		/^Failed to register a ServiceWorker for scope \('https?:\/\/[^/]+\/'\) with script \('https?:\/\/[^/]+\/service-worker\.js'\): An unknown error occurred when fetching the script/,
+		/^Script https?:\/\/[^/]+\/service-worker\.js load failed/
+	],
 	integrations: [Sentry.browserTracingIntegration({ shouldCreateSpanForRequest: sameOrigin })],
 	beforeBreadcrumb(breadcrumb) {
 		const url = breadcrumb.category === 'fetch' ? breadcrumb.data?.url : undefined
