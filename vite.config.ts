@@ -96,7 +96,11 @@ export default defineConfig(({ mode }) => {
 				org: env.SENTRY_ORG,
 				project: env.SENTRY_PROJECT,
 				authToken: env.SENTRY_AUTH_TOKEN,
-				telemetry: false
+				telemetry: false,
+				// For 'cloudflare', which it would detect, the plugin looks for source maps in
+				// .svelte-kit/cloudflare, where adapter-cloudflare 10 no longer writes. 'other'
+				// means .svelte-kit/output, whose files the adapter copies, debug IDs and all.
+				adapter: 'other'
 			}),
 			sveltekit({
 				preprocess: vitePreprocess(),
